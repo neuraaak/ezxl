@@ -17,21 +17,9 @@ ezxl [OPTIONS] COMMAND [ARGS]...
 
 ## 📋 Commands
 
-| Command   | Description                                                 |
-| :-------- | :---------------------------------------------------------- |
-| `version` | Display package version information.                        |
-| `info`    | Display installed package metadata and dependency versions. |
-| `docs`    | Open the online documentation in the default browser.       |
-
-### `version`
-
-| Option   | Short | Description                           |
-| :------- | :---- | :------------------------------------ |
-| `--full` | `-f`  | Display extended version information. |
-
-### `info`
-
-No command-specific options.
+| Command | Description                                           |
+| :------ | :---------------------------------------------------- |
+| `docs`  | Open the online documentation in the default browser. |
 
 ### `docs`
 
@@ -41,7 +29,5 @@ No command-specific options.
 
 ```bash
 ezxl --version
-ezxl version --full
-ezxl info
 ezxl docs
 ```

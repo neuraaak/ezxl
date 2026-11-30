@@ -15,35 +15,51 @@ from __future__ import annotations
 # ///////////////////////////////////////////////////////////////
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
+from typing import Annotated
+
 # Third-party imports
-import click
+import typer
 from rich.panel import Panel
 from rich.text import Text
 
 # Local imports
 from .._version import __version__
 from ._console import console
-from .commands import _docs, _info, _version
+from .commands import _docs
 
 # ///////////////////////////////////////////////////////////////
 # CLI GROUP
 # ///////////////////////////////////////////////////////////////
 
 
-@click.group(
+cli = typer.Typer(
     name="ezxl",
     invoke_without_command=True,
     context_settings={"help_option_names": ["-h", "--help"]},
+    add_completion=False,
+    pretty_exceptions_enable=False,
 )
-@click.version_option(
-    __version__,
-    "-v",
-    "--version",
-    prog_name="EzXl CLI",
-    message="%(prog)s version %(version)s",
-)
-@click.pass_context
-def cli(ctx: click.Context) -> None:
+
+
+def _version_callback(value: bool) -> None:
+    if value:
+        typer.echo(f"EzXl CLI version {__version__}")
+        raise typer.Exit()
+
+
+def _cli_callback(
+    ctx: typer.Context,
+    _version: Annotated[
+        bool,
+        typer.Option(
+            "--version",
+            "-v",
+            callback=_version_callback,
+            is_eager=True,
+            help="Show the version and exit.",
+        ),
+    ] = False,
+) -> None:
     """
     EzXl CLI - Excel Automation Library
 
@@ -54,7 +70,10 @@ def cli(ctx: click.Context) -> None:
     # If no subcommand is invoked, display the welcome screen and help
     if ctx.invoked_subcommand is None:
         _display_welcome()
-        click.echo(ctx.get_help())
+        typer.echo(ctx.get_help())
+
+
+cli.callback()(_cli_callback)
 
 
 def _display_welcome() -> None:
@@ -74,7 +93,7 @@ def _display_welcome() -> None:
         console.print(panel)
     except (OSError, RuntimeError, ValueError):
         # Fallback if Rich is not available
-        click.echo("EzXl CLI - Excel Automation Library")
+        typer.echo("EzXl CLI - Excel Automation Library")
 
 
 # ///////////////////////////////////////////////////////////////
@@ -83,9 +102,7 @@ def _display_welcome() -> None:
 
 
 # Register commands and groups
-cli.add_command(_version.version_command)
-cli.add_command(_info.info_command)
-cli.add_command(_docs.docs_command)
+cli.command("docs", help="Open the online documentation")(_docs.docs_command)
 
 
 # ///////////////////////////////////////////////////////////////
@@ -101,9 +118,6 @@ def main() -> None:
     """
     try:
         cli()
-    except click.ClickException as e:
-        e.show()
-        raise SystemExit(e.exit_code) from e
     except KeyboardInterrupt as e:
         console.print("\n[yellow]Interrupted by user[/yellow]")
         raise SystemExit(1) from e

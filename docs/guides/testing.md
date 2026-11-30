@@ -58,7 +58,7 @@ Use this guide to run the current pytest suite, generate the coverage artifacts 
 ## 🧪 Current suite
 
 - [x] Unit tests for converters, formatters, exceptions, exported symbols, and GUI protocols
-- [x] Unit tests for the CLI (`click.testing.CliRunner`) and the COM error-translation helpers
+- [x] Unit tests for the CLI (`typer.testing.CliRunner`) and the COM error-translation helpers
 - [x] Marker registration for `unit`, `integration`, `slow`, `cli`, and `excel`
 - [ ] Committed Excel scenarios behind `@pytest.mark.excel`
 

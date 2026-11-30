@@ -187,7 +187,8 @@ See the **[Development Guide](https://neuraaak.github.io/ezxl/guides/development
 - **fastexcel>=0.11.0** — Fast xlsx reader (Rust binding)
 - **xlsxwriter>=3.0.0** — xlsx write backend for polars
 - **openpyxl>=3.1.0** — Closed-file formatting
-- **ezplog>=2.0.0** — Structured logging
+- **ezplog>=2.4.0,<3.0.0** — Structured logging
+- **typer>=0.29.3** — Command-line interface
 
 Optional:
 

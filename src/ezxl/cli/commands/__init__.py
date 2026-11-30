@@ -16,8 +16,6 @@ from __future__ import annotations
 # ///////////////////////////////////////////////////////////////
 # Local imports
 from ._docs import docs_command
-from ._info import info_command
-from ._version import version_command
 
 # ///////////////////////////////////////////////////////////////
 # PUBLIC API
@@ -25,7 +23,5 @@ from ._version import version_command
 
 __all__ = [
     # CLI command groups
-    "version_command",
-    "info_command",
     "docs_command",
 ]
