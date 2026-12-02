@@ -182,17 +182,17 @@ See the **[Development Guide](https://neuraaak.github.io/ezxl/guides/development
 
 ## 📦 Dependencies
 
-- **pywin32>=306** — COM driver (`win32com.client`), Windows-only
-- **polars>=1.0.0** — DataFrame I/O engine
-- **fastexcel>=0.11.0** — Fast xlsx reader (Rust binding)
-- **xlsxwriter>=3.0.0** — xlsx write backend for polars
-- **openpyxl>=3.1.0** — Closed-file formatting
-- **ezplog>=2.4.0,<3.0.0** — Structured logging
-- **typer>=0.29.3** — Command-line interface
+- **pywin32>=311** — COM driver (`win32com.client`), Windows-only
+- **polars>=2.0,<3** — DataFrame I/O engine
+- **fastexcel>=0.21,<0.22** — Fast xlsx reader (Rust binding)
+- **xlsxwriter>=3.2,<4** — xlsx write backend for polars
+- **openpyxl>=3.1.5,<4** — Closed-file formatting
+- **ezplog>=2.4.2,<3** — Structured logging
+- **typer>=0.29.3,<0.30** — Command-line interface
 
 Optional:
 
-- **pywinauto>=0.6.8** — UI Automation backend (locale-independent GUI interaction)
+- **pywinauto>=0.6.9,<0.7** — UI Automation backend (locale-independent GUI interaction)
 
 ## 📄 License
 
