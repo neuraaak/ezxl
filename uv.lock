@@ -507,16 +507,16 @@ wheels = [
 
 [[package]]
 name = "ezplog"
-version = "2.4.2"
+version = "2.5.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "loguru" },
     { name = "rich" },
     { name = "typer" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/15/3e/d08b5bad330cabe5a788321dd2cdaf3145003935df698024cb3e7c365e1b/ezplog-2.4.2.tar.gz", hash = "sha256:ad8a58ad533e744cada8004a932fc1181a39a310598c560cef95810e23bb2e45", size = 170379, upload-time = "2026-12-01T18:39:28.496Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/66/de/148de66cfab74b25e83faa19cc698859f370651b92d012b7307e37564a71/ezplog-2.5.0.tar.gz", hash = "sha256:ce7d3c69d166bf22a86868eafba8376af926407ae29c7bcddbb17b1c885ba11a", size = 191780, upload-time = "2026-12-02T18:31:00.109Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5d/27/a232ec72b7b762206de98dd58c3a9ba72c76afb9079632b5a147371dedd6/ezplog-2.4.2-py3-none-any.whl", hash = "sha256:61b9fb7b476180d2d8e3ad87ca0ad1c34ff1ca6afe42accb60fa2148ad802baf", size = 84703, upload-time = "2026-12-01T18:39:27.283Z" },
+    { url = "https://files.pythonhosted.org/packages/5a/b3/9036ed75a4f14117afbaae41020803261efee3ad93a3aa3dabdfe17e5c67/ezplog-2.5.0-py3-none-any.whl", hash = "sha256:c53d3e6d6ecde3885a30c2fda2032712cbd698b6284d45eb947b94a713952e83", size = 84726, upload-time = "2026-12-02T18:30:59.179Z" },
 ]
 
 [[package]]
@@ -583,7 +583,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ezplog", specifier = ">=2.4.2,<3" },
+    { name = "ezplog", specifier = ">=2.5.0,<3" },
     { name = "fastexcel", specifier = ">=0.21,<0.22" },
     { name = "openpyxl", specifier = ">=3.1.5,<4" },
     { name = "polars", specifier = ">=2.0,<3" },
