@@ -267,5 +267,6 @@ temp_projects/
 local_config/
 user_settings/
 
-# Scratch audit reports (counter-audit output)
+# Local audit reports
 .tmp/
+.senior-review/
