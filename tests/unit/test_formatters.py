@@ -22,6 +22,7 @@ from pathlib import Path
 # Third-party imports
 import openpyxl
 import pytest
+from openpyxl.styles import Alignment
 
 # Local imports
 from ezxl.exceptions import FormatterError
@@ -107,6 +108,62 @@ def test_should_apply_buffered_operations_when_saving_in_place(
     assert header_cell.alignment.horizontal == "center"
     assert header_cell.alignment.vertical == "top"
     assert header_cell.alignment.wrap_text is True
+
+
+@pytest.mark.unit
+def test_should_preserve_each_cell_alignment_when_only_horizontal_is_set(
+    sample_xlsx: Path,
+) -> None:
+    """A range update must not replace the distinct styles already on its cells."""
+    with sample_xlsx.open("rb") as source:
+        workbook = openpyxl.load_workbook(source)
+    worksheet = workbook.active
+    assert worksheet is not None
+    worksheet["A1"].alignment = Alignment(
+        horizontal="left", vertical="top", textRotation=30, wrapText=True, indent=2
+    )
+    worksheet["B1"].alignment = Alignment(
+        horizontal="right", vertical="bottom", textRotation=15, shrinkToFit=True
+    )
+    workbook.save(sample_xlsx)
+    workbook.close()
+
+    ExcelFormatter(sample_xlsx).align("A1:B1", horizontal="center").save()
+
+    with sample_xlsx.open("rb") as source:
+        workbook = openpyxl.load_workbook(source)
+    worksheet = workbook.active
+    assert worksheet is not None
+    assert worksheet["A1"].alignment == Alignment(
+        horizontal="center", vertical="top", textRotation=30, wrapText=True, indent=2
+    )
+    assert worksheet["B1"].alignment == Alignment(
+        horizontal="center", vertical="bottom", textRotation=15, shrinkToFit=True
+    )
+    workbook.close()
+
+
+@pytest.mark.unit
+def test_should_disable_wrap_without_resetting_alignment_when_false_is_explicit(
+    sample_xlsx: Path,
+) -> None:
+    """False overrides wrapping while supplied and omitted directions compose."""
+    (
+        ExcelFormatter(sample_xlsx)
+        .align("A1", horizontal="right", wrap=True)
+        .align("A1", vertical="top", wrap=False)
+        .save()
+    )
+
+    with sample_xlsx.open("rb") as source:
+        workbook = openpyxl.load_workbook(source)
+    worksheet = workbook.active
+    assert worksheet is not None
+    assert worksheet["A1"].alignment.horizontal == "right"
+    assert worksheet["A1"].alignment.vertical == "top"
+    # A false wrap can be omitted in the serialized Excel style.
+    assert not worksheet["A1"].alignment.wrap_text
+    workbook.close()
 
 
 @pytest.mark.unit
