@@ -29,7 +29,6 @@ from typing import Any, cast
 import openpyxl
 from ezplog.lib_mode import get_logger, get_printer
 from openpyxl.styles import (
-    Alignment,
     Border,
     Color,
     PatternFill,
@@ -88,7 +87,7 @@ class _AlignOp:
     ref: str
     horizontal: str | None
     vertical: str | None
-    wrap: bool
+    wrap: bool | None
 
 
 _Operation = _ColumnWidthOp | _RowHeightOp | _FontOp | _FillOp | _BorderOp | _AlignOp
@@ -260,7 +259,7 @@ class ExcelFormatter:
         *,
         horizontal: str | None = None,
         vertical: str | None = None,
-        wrap: bool = False,
+        wrap: bool | None = None,
     ) -> ExcelFormatter:
         """Apply alignment to a cell or range.
 
@@ -273,7 +272,8 @@ class ExcelFormatter:
             vertical: Vertical alignment. Accepted values:
                 ``"top"``, ``"center"``, ``"bottom"``, ``"justify"``,
                 ``"distributed"``. ``None`` leaves the setting unchanged.
-            wrap: Enable text wrapping. Defaults to ``False``.
+            wrap: Enable or disable text wrapping.
+                ``None`` leaves the setting unchanged.
 
         Returns:
             ExcelFormatter: ``self`` for method chaining.
@@ -365,13 +365,14 @@ class ExcelFormatter:
                         cell.border = border_style
 
                 elif isinstance(op, _AlignOp):
-                    align_kwargs: dict[str, Any] = {"wrap_text": op.wrap}
-                    if op.horizontal is not None:
-                        align_kwargs["horizontal"] = op.horizontal
-                    if op.vertical is not None:
-                        align_kwargs["vertical"] = op.vertical
-                    align_style = Alignment(**align_kwargs)
                     for cell in _iter_cells(ws, op.ref):
+                        align_style = copy(cell.alignment)
+                        if op.horizontal is not None:
+                            align_style.horizontal = op.horizontal
+                        if op.vertical is not None:
+                            align_style.vertical = op.vertical
+                        if op.wrap is not None:
+                            align_style.wrap_text = op.wrap
                         cell.alignment = align_style
 
         except Exception as exc:
