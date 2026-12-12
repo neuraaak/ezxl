@@ -51,7 +51,7 @@ classifiers = [
 dependencies = [
     "ezplog>=2.5.0,<3",
     "polars>=2.0,<3",
-    "fastexcel>=0.21,<0.22",
+    "fastexcel>=0.21,<0.23",
     "openpyxl>=3.1.5,<4",
     "xlsxwriter>=3.2,<4",
     "pywin32>=311; sys_platform == 'win32'",
