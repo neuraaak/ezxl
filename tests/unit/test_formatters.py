@@ -374,7 +374,10 @@ def test_should_use_distinct_temp_paths_when_saving_same_destination_twice(
 
     first, second = temp_paths
     assert first != second
-    assert first.parent.parent == second.parent.parent == sample_xlsx.parent
+    # resolve(): on Windows the fixture may hand out an 8.3 short path.
+    destination_dir = sample_xlsx.parent.resolve()
+    assert first.parent.parent.resolve() == destination_dir
+    assert second.parent.parent.resolve() == destination_dir
     assert not first.parent.exists()
     assert not second.parent.exists()
     assert sorted(path.name for path in sample_xlsx.parent.iterdir()) == [
