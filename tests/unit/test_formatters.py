@@ -18,6 +18,7 @@ from __future__ import annotations
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
 from pathlib import Path
+from typing import Any
 
 # Third-party imports
 import openpyxl
@@ -63,6 +64,53 @@ def test_should_iter_cells_support_single_cell_and_range(sample_xlsx: Path) -> N
     assert len(single) == 1
     assert single[0].coordinate == "A1"
     assert [cell.coordinate for cell in range_cells] == ["A1", "B1", "A2", "B2"]
+
+
+def _flatten_reference(worksheet: Any, ref: str) -> list[str]:
+    """Return the coordinates ``worksheet[ref]`` covers, in its own order."""
+    selection = worksheet[ref]
+    if hasattr(selection, "coordinate"):
+        return [selection.coordinate]
+    return [
+        cell.coordinate
+        for group in selection
+        for cell in (group if isinstance(group, tuple) else (group,))
+    ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("ref", ["A1", "A1:A1", "B2:C3", "1:2", "2", "A:B", "C"])
+def test_should_iter_cells_match_worksheet_indexing_when_given_any_reference(
+    sample_xlsx: Path, ref: str
+) -> None:
+    """Row-wise iteration must cover the same cells, in the same order."""
+    workbook = openpyxl.load_workbook(sample_xlsx)
+    worksheet = workbook.active
+    assert worksheet is not None
+
+    expected = _flatten_reference(worksheet, ref)
+
+    assert [cell.coordinate for cell in _iter_cells(worksheet, ref)] == expected
+
+
+@pytest.mark.unit
+def test_should_iter_cells_yield_first_cell_before_building_range_when_range_is_large(
+    sample_xlsx: Path,
+) -> None:
+    """A large range must be read row by row, not built in full first.
+
+    Regression guard: ``ws[ref]`` created every cell of the range before the
+    first one was formatted.
+    """
+    workbook = openpyxl.load_workbook(sample_xlsx)
+    worksheet = workbook.active
+    assert worksheet is not None
+    cells_before = len(worksheet._cells)
+
+    first = next(_iter_cells(worksheet, "A1:C100000"))
+
+    assert first.coordinate == "A1"
+    assert len(worksheet._cells) - cells_before <= 3
 
 
 # ///////////////////////////////////////////////////////////////

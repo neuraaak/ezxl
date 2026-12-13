@@ -35,6 +35,7 @@ from openpyxl.styles import (
     PatternFill,
     Side,
 )
+from openpyxl.utils.cell import range_boundaries
 
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS
@@ -419,7 +420,9 @@ class ExcelFormatter:
 def _iter_cells(ws: Any, ref: str):
     """Yield individual Cell objects from a worksheet reference.
 
-    Handles both single-cell references (``"A1"``) and ranges (``"A1:D5"``).
+    Handles single-cell references (``"A1"``), ranges (``"A1:D5"``) and
+    whole rows or columns (``"1:3"``, ``"A:C"``). Ranges are read row by
+    row rather than built in full first.
 
     Args:
         ws: An openpyxl Worksheet object.
@@ -428,15 +431,17 @@ def _iter_cells(ws: Any, ref: str):
     Yields:
         openpyxl Cell objects.
     """
-    cell_range = ws[ref]
-    # openpyxl returns a single Cell for a single address, or a tuple-of-tuples
-    # for a range reference.
-    if hasattr(cell_range, "__iter__") and not hasattr(cell_range, "value"):
-        # Range: iterate rows then cells.
-        for row in cell_range:
-            if hasattr(row, "__iter__") and not hasattr(row, "value"):
-                yield from row
-            else:
-                yield row
+    min_col, min_row, max_col, max_row = range_boundaries(ref)
+    if ":" not in ref and min_col is not None and min_row is not None:
+        yield ws[ref]
+    elif min_row is None:
+        # Whole columns ("A", "A:C"): same column-major order as ws[ref].
+        for column in ws.iter_cols(min_col=min_col, max_col=max_col):
+            yield from column
     else:
-        yield cell_range
+        # Cell ranges and whole rows: one row at a time, so a large range is
+        # never materialised before its first cell is formatted.
+        for row in ws.iter_rows(
+            min_row=min_row, max_row=max_row, min_col=min_col, max_col=max_col
+        ):
+            yield from row
