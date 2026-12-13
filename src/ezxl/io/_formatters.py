@@ -19,7 +19,7 @@ from __future__ import annotations
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
-import os
+import tempfile
 from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
@@ -385,13 +385,21 @@ class ExcelFormatter:
         # openpyxl opens the destination with ZipFile(path, "w"), which
         # truncates it before writing a byte: an interrupted in-place save
         # would leave no original and no usable copy. Write beside the target
-        # and swap atomically instead.
-        tmp_path = out_path.with_name(f"{out_path.name}.ezxl-tmp")
+        # and swap atomically instead. Each save gets its own directory, so
+        # concurrent saves never share a temporary path and an existing file
+        # is never overwritten; cleanup removes only that directory. A
+        # directory rather than mkstemp keeps the default file permissions.
         try:
-            wb.save(str(tmp_path))
-            os.replace(tmp_path, out_path)
+            with tempfile.TemporaryDirectory(
+                prefix=f".{out_path.name}.",
+                suffix=".ezxl-tmp",
+                dir=out_path.parent,
+                ignore_cleanup_errors=True,
+            ) as tmp_dir:
+                tmp_path = Path(tmp_dir) / out_path.name
+                wb.save(str(tmp_path))
+                tmp_path.replace(out_path)
         except Exception as exc:
-            tmp_path.unlink(missing_ok=True)
             raise FormatterError(
                 f"Failed to save formatted workbook to '{out_path}': {exc}",
                 cause=exc,

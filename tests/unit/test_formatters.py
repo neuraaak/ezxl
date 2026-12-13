@@ -286,3 +286,49 @@ def test_should_leave_source_intact_when_save_fails_midwrite(
 
     assert sample_xlsx.read_bytes() == original
     assert not list(sample_xlsx.parent.glob("*.ezxl-tmp"))
+
+
+@pytest.mark.unit
+def test_should_leave_unrelated_file_untouched_when_it_has_legacy_temp_name(
+    sample_xlsx: Path,
+) -> None:
+    """A save must not overwrite or delete a file it did not create.
+
+    Regression guard: saves used the fixed path ``<name>.ezxl-tmp`` and
+    clobbered any file already there.
+    """
+    bystander = sample_xlsx.with_name(f"{sample_xlsx.name}.ezxl-tmp")
+    bystander.write_bytes(b"not ours")
+
+    ExcelFormatter(sample_xlsx).fill("A1", "FFFF00").save()
+
+    assert bystander.read_bytes() == b"not ours"
+    fill = openpyxl.load_workbook(sample_xlsx)["Sheet1"]["A1"].fill
+    assert str(fill.fgColor.rgb).endswith("FFFF00")
+
+
+@pytest.mark.unit
+def test_should_use_distinct_temp_paths_when_saving_same_destination_twice(
+    sample_xlsx: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two saves to one destination must never share a temporary path."""
+    real_save = openpyxl.Workbook.save
+    temp_paths: list[Path] = []
+
+    def _record_save(workbook: openpyxl.Workbook, filename: str) -> None:
+        temp_paths.append(Path(filename))
+        real_save(workbook, filename)
+
+    monkeypatch.setattr(openpyxl.Workbook, "save", _record_save)
+
+    ExcelFormatter(sample_xlsx).column_width("A", 15).save()
+    ExcelFormatter(sample_xlsx).column_width("B", 20).save()
+
+    first, second = temp_paths
+    assert first != second
+    assert first.parent.parent == second.parent.parent == sample_xlsx.parent
+    assert not first.parent.exists()
+    assert not second.parent.exists()
+    assert sorted(path.name for path in sample_xlsx.parent.iterdir()) == [
+        sample_xlsx.name
+    ]
