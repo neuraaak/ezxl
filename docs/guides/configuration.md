@@ -4,7 +4,7 @@ Use this guide to install EzXl in a local Windows environment, an offline corpor
 
 ## 🔧 Prerequisites
 
-- Python 3.11 or later
+- Python 3.13 or later
 - Windows if you plan to use COM automation
 - Excel installed if you plan to automate a live session
 
