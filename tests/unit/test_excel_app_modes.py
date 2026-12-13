@@ -265,3 +265,30 @@ def test_should_release_and_not_leak_when_initialisation_fails(
 
     assert app._app is None, "the broken object must not be cached"
     assert created[0].quit_calls == 1, "the orphaned process must be quit"
+
+
+# ///////////////////////////////////////////////////////////////
+# TESTS — workbook lookup
+# ///////////////////////////////////////////////////////////////
+
+
+def test_should_raise_workbook_not_found_when_excel_has_no_active_workbook(
+    patch_win32: Any,
+) -> None:
+    """An empty session must give WorkbookNotFoundError, not AttributeError.
+
+    Regression guard: Excel reports no active workbook as ``None``, and
+    ``workbook()`` read ``Name`` from it.
+    """
+    from ezxl import ExcelApp
+    from ezxl.exceptions import WorkbookNotFoundError
+
+    running = FakeApp()
+    running.ActiveWorkbook = None  # type: ignore[attr-defined]
+    patch_win32(running=running)
+
+    with (
+        ExcelApp(mode="attach") as xl,
+        pytest.raises(WorkbookNotFoundError, match="No active workbook"),
+    ):
+        xl.workbook()
