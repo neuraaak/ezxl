@@ -521,7 +521,7 @@ wheels = [
 
 [[package]]
 name = "ezxl"
-version = "1.6.0"
+version = "1.6.1"
 source = { editable = "." }
 dependencies = [
     { name = "ezplog" },
@@ -584,7 +584,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "ezplog", specifier = ">=2.5.0,<3" },
-    { name = "fastexcel", specifier = ">=0.21,<0.22" },
+    { name = "fastexcel", specifier = ">=0.21,<0.23" },
     { name = "openpyxl", specifier = ">=3.1.5,<4" },
     { name = "polars", specifier = ">=2.0,<3" },
     { name = "pywin32", marker = "sys_platform == 'win32'", specifier = ">=311" },
