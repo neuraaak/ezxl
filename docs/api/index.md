@@ -44,7 +44,7 @@ Curated index of the public `ezxl` API exported from the top-level package.
 
 | Symbol                                                     | Description                                             |
 | :--------------------------------------------------------- | :------------------------------------------------------ |
-| [`read_excel`](reference/index.md#ezxl.read_excel)         | Read a workbook sheet into a polars DataFrame.          |
+| [`read_excel`](reference/index.md#ezxl.read_excel)         | Read one sheet, or several as a dict, into polars.      |
 | [`read_csv`](reference/index.md#ezxl.read_csv)             | Read a CSV file into a polars DataFrame.                |
 | [`xlsx_to_csv`](reference/index.md#ezxl.xlsx_to_csv)       | Convert a workbook sheet to CSV.                        |
 | [`csv_to_xlsx`](reference/index.md#ezxl.csv_to_xlsx)       | Convert a CSV file to XLSX.                             |

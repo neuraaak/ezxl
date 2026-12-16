@@ -27,8 +27,9 @@ from __future__ import annotations
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal, overload
 
 # Third-party imports
 import polars as pl
@@ -46,16 +47,74 @@ printer = get_printer()
 # ///////////////////////////////////////////////////////////////
 
 
+def _requests_multiple_sheets(pl_kwargs: dict[str, Any]) -> bool:
+    """Tell whether polars options ask for several worksheets at once.
+
+    ``polars.read_excel`` returns a ``dict`` of DataFrames, not a single
+    DataFrame, for ``sheet_id=0`` (every sheet), a sequence of
+    ``sheet_id`` values, or a list or tuple of ``sheet_name`` values.
+
+    Args:
+        pl_kwargs: Keyword arguments meant for ``polars.read_excel``.
+
+    Returns:
+        bool: ``True`` if the options select more than one worksheet.
+    """
+    sheet_id = pl_kwargs.get("sheet_id")
+    sheet_name = pl_kwargs.get("sheet_name")
+    return (
+        (isinstance(sheet_id, int) and not isinstance(sheet_id, bool) and sheet_id == 0)
+        or (isinstance(sheet_id, Sequence) and not isinstance(sheet_id, str))
+        or isinstance(sheet_name, list | tuple)
+    )
+
+
+@overload
+def read_excel(
+    source: str | Path,
+    sheet: str | None = None,
+    *pl_args: Any,
+    sheet_id: Literal[0] | Sequence[int],
+    **pl_kwargs: Any,
+) -> dict[str, pl.DataFrame]: ...
+
+
+@overload
+def read_excel(
+    source: str | Path,
+    sheet: str | None = None,
+    *pl_args: Any,
+    sheet_name: list[str] | tuple[str, ...],
+    **pl_kwargs: Any,
+) -> dict[str, pl.DataFrame]: ...
+
+
+@overload
 def read_excel(
     source: str | Path,
     sheet: str | None = None,
     *pl_args: Any,
     **pl_kwargs: Any,
-) -> pl.DataFrame:
-    """Read an Excel workbook sheet into a polars DataFrame.
+) -> pl.DataFrame: ...
+
+
+def read_excel(
+    source: str | Path,
+    sheet: str | None = None,
+    *pl_args: Any,
+    **pl_kwargs: Any,
+) -> pl.DataFrame | dict[str, pl.DataFrame]:
+    """Read one or several Excel worksheets into polars DataFrames.
 
     Delegates to ``polars.read_excel`` which uses ``fastexcel`` (Rust)
     under the hood.  No running Excel process is required.
+
+    A single worksheet — the default, ``sheet``, a ``sheet_name`` string
+    or a non-zero ``sheet_id`` — comes back as one ``pl.DataFrame``.
+    Options that select several worksheets — ``sheet_id=0`` (every
+    sheet), a sequence of ``sheet_id`` values, or a list or tuple of
+    ``sheet_name`` values — come back as a ``dict`` mapping each sheet
+    name to its DataFrame, as ``polars.read_excel`` returns them.
 
     Args:
         source: Path to the source ``.xlsx`` / ``.xlsm`` file.
@@ -67,8 +126,10 @@ def read_excel(
             function injects ``sheet_name=sheet`` for compatibility.
 
     Returns:
-        pl.DataFrame: Contents of the requested sheet as a polars
-        DataFrame, with the first row used as column headers.
+        pl.DataFrame | dict[str, pl.DataFrame]: The requested sheet as a
+        polars DataFrame, with the first row used as column headers, or
+        a ``dict`` of DataFrames keyed by sheet name when the options
+        select several sheets.
 
     Raises:
         FileNotFoundError: If ``source`` does not exist.
@@ -78,6 +139,8 @@ def read_excel(
     Example:
         >>> df = read_excel("report.xlsx", sheet="Data")
         >>> print(df.head())
+        >>> sheets = read_excel("report.xlsx", sheet_id=0)
+        >>> print(list(sheets))
     """
     source_path = Path(source).resolve()
 
@@ -89,10 +152,15 @@ def read_excel(
     if sheet is not None and "sheet_name" not in pl_kwargs:
         pl_kwargs["sheet_name"] = sheet
 
-    df: pl.DataFrame = pl.read_excel(source_path, *pl_args, **pl_kwargs)
+    result: pl.DataFrame | dict[str, pl.DataFrame] = pl.read_excel(
+        source_path, *pl_args, **pl_kwargs
+    )
 
-    logger.debug("read_excel: read %d rows from '%s'.", len(df), source_path)
-    return df
+    if isinstance(result, dict):
+        logger.debug("read_excel: read %d sheets from '%s'.", len(result), source_path)
+    else:
+        logger.debug("read_excel: read %d rows from '%s'.", len(result), source_path)
+    return result
 
 
 def read_csv(
@@ -267,7 +335,11 @@ def read_sheet(
         sheet: Worksheet name to read.  Pass ``None`` to use the first
             sheet.
         *pl_args: Positional arguments forwarded to ``read_excel``.
-        **pl_kwargs: Keyword arguments forwarded to ``read_excel``.
+        **pl_kwargs: Keyword arguments forwarded to ``read_excel``. They
+            must select a single worksheet: ``sheet_id=0``, a sequence
+            of ``sheet_id`` values and a list or tuple of ``sheet_name``
+            values are rejected. Use ``read_excel`` to read several
+            sheets at once.
 
     Returns:
         list[list[Any]]: Row-major 2D list of cell values.  The first
@@ -276,6 +348,7 @@ def read_sheet(
 
     Raises:
         FileNotFoundError: If ``source`` does not exist.
+        ValueError: If the options select more than one worksheet.
 
     Example:
         >>> data = read_sheet("report.xlsx", sheet="Data")
@@ -284,7 +357,21 @@ def read_sheet(
     """
     logger.debug("read_sheet: %s (sheet=%r) — delegating to read_excel", source, sheet)
 
+    if _requests_multiple_sheets(pl_kwargs):
+        raise ValueError(
+            "read_sheet reads a single worksheet, but the options select "
+            f"several (sheet_id={pl_kwargs.get('sheet_id')!r}, "
+            f"sheet_name={pl_kwargs.get('sheet_name')!r}). "
+            "Use read_excel to read several sheets at once."
+        )
+
     df = read_excel(source, sheet, *pl_args, **pl_kwargs)
+    if not isinstance(df, pl.DataFrame):
+        # Guards against a multi-sheet selection the check above missed.
+        raise ValueError(
+            "read_sheet reads a single worksheet, but polars returned "
+            f"{len(df)} sheets. Use read_excel to read several sheets at once."
+        )
 
     # Prepend column names as the first row to preserve the legacy contract
     # where callers expected headers in row 0. iter_rows streams instead of
