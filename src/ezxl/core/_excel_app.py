@@ -330,10 +330,10 @@ class ExcelApp:
         # ActiveWorkbook: if a dialog or another window takes focus,
         # ActiveWorkbook is somebody else and the proxy would bind to the
         # wrong file.
-        wb_name: str = xl.Workbooks.Open(str(resolved)).Name
-        logger.debug("Workbook opened: %s", wb_name)
-        printer.system(f"Workbook opened: {wb_name}")
-        return WorkbookProxy(self, wb_name)
+        proxy = WorkbookProxy(self, xl.Workbooks.Open(str(resolved)))
+        logger.debug("Workbook opened: %s", proxy.name)
+        printer.system(f"Workbook opened: {proxy.name}")
+        return proxy
 
     @wrap_com_error
     def workbook(self, name: str | None = None) -> WorkbookProxy:
@@ -369,16 +369,17 @@ class ExcelApp:
                 raise WorkbookNotFoundError(
                     "No active workbook: Excel has no workbook open."
                 )
-            wb_name: str = active.Name
-            logger.debug("Using active workbook: %s", wb_name)
-            return WorkbookProxy(self, wb_name)
+            proxy = WorkbookProxy(self, active)
+            logger.debug("Using active workbook: %s", proxy.name)
+            return proxy
 
         # Validate the name exists before returning the proxy, so callers
         # get a clean WorkbookNotFoundError rather than a late COM fault.
         for i in range(1, xl.Workbooks.Count + 1):
-            if xl.Workbooks(i).Name == name:
+            candidate = xl.Workbooks(i)
+            if candidate.Name == name:
                 logger.debug("Resolved workbook by name: %s", name)
-                return WorkbookProxy(self, name)
+                return WorkbookProxy(self, candidate)
 
         raise WorkbookNotFoundError(
             f"No open workbook named '{name}'. "

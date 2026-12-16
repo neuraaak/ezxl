@@ -70,6 +70,22 @@ def _hresult(exc: BaseException) -> int:
     return (first_arg & 0xFFFFFFFF) if isinstance(first_arg, int) else 0
 
 
+def is_session_lost(exc: BaseException) -> bool:
+    """Tell whether a COM error means the COM server is gone.
+
+    Args:
+        exc: Any exception raised by a COM call.
+
+    Returns:
+        bool: ``True`` for a ``pywintypes.com_error`` carrying one of the
+        disconnection HRESULTs (``RPC_E_DISCONNECTED``,
+        ``RPC_E_SERVER_DIED``, ``RPC_S_SERVER_UNAVAILABLE``).
+    """
+    return (
+        isinstance(exc, COM_EXCEPTION_TYPE) and _hresult(exc) in _DISCONNECTED_HRESULTS
+    )
+
+
 def is_lookup_miss(exc: BaseException) -> bool:
     """Tell whether a COM error means "no such item in this collection".
 
@@ -157,7 +173,7 @@ def wrap_com_error[**FuncP, FuncR](
         except Exception as exc:
             if isinstance(exc, COM_EXCEPTION_TYPE):
                 hresult = _hresult(exc)
-                if hresult in _DISCONNECTED_HRESULTS:
+                if is_session_lost(exc):
                     raise ExcelSessionLostError(
                         f"Excel COM session lost (HRESULT 0x{hresult:08X}): {exc}",
                         cause=exc,

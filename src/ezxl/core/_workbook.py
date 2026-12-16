@@ -24,8 +24,12 @@ from typing import TYPE_CHECKING, Any
 from ezplog.lib_mode import get_logger, get_printer
 
 # Local imports
-from ..exceptions import SheetNotFoundError, WorkbookNotFoundError
-from ..utils._com_utils import assert_main_thread, is_lookup_miss, wrap_com_error
+from ..exceptions import (
+    ExcelSessionLostError,
+    SheetNotFoundError,
+    WorkbookNotFoundError,
+)
+from ..utils._com_utils import assert_main_thread, is_session_lost, wrap_com_error
 
 if TYPE_CHECKING:
     from ._excel_app import ExcelApp
@@ -65,10 +69,15 @@ class WorkbookProxy:
     All methods enforce COM thread safety by delegating to the parent
     ``ExcelApp``'s thread identity.
 
+    The proxy is bound to the COM Workbook object it was created from, not
+    to its name: once that workbook is closed, the proxy raises
+    ``WorkbookNotFoundError`` even if another workbook with the same name
+    has been opened since, so a save or close never reaches the wrong file.
+    It is also invalidated when its Excel session ends.
+
     Args:
         app: The ``ExcelApp`` that owns this session.
-        name: The workbook name as shown in Excel's title bar
-            (e.g. ``"budget.xlsx"``).
+        workbook: The COM Workbook object to bind to.
 
     Example:
         >>> with ExcelApp() as xl:
@@ -82,9 +91,14 @@ class WorkbookProxy:
     # INIT
     # ///////////////////////////////////////////////////////////////
 
-    def __init__(self, app: ExcelApp, name: str) -> None:
+    def __init__(self, app: ExcelApp, workbook: Any) -> None:
         self._app = app
-        self._name = name
+        # The bound COM object; None once this proxy has closed it.
+        self._wb: Any = workbook
+        # The Application the workbook lives in. If the ExcelApp later holds
+        # another one (quit, then a new session), the workbook is gone.
+        self._session: Any = app._app
+        self._name: str = workbook.Name
 
     # ///////////////////////////////////////////////////////////////
     # PRIVATE HELPERS
@@ -95,26 +109,48 @@ class WorkbookProxy:
         assert_main_thread(self._app._thread_id)
 
     def _get_wb(self) -> Any:
-        """Resolve and return the underlying COM Workbook object.
+        """Return the bound COM Workbook object after checking it is still open.
+
+        The workbook is never looked up again by name, so a different
+        workbook opened under the same name cannot take its place.
 
         Returns:
             The win32com Workbook COM object.
 
         Raises:
-            WorkbookNotFoundError: If no open workbook matches ``self._name``.
-
-        Any other failure, a lost COM session included, propagates as is so
-        that ``wrap_com_error`` translates it.
+            WorkbookNotFoundError: If the workbook was closed, through this
+                proxy or otherwise.
+            ExcelSessionLostError: If the Excel session the workbook belongs
+                to has ended or is no longer reachable.
         """
-        xl = self._app._get_app()
+        wb = self._wb
+        if wb is None:
+            raise WorkbookNotFoundError(f"Workbook '{self._name}' has been closed.")
+
+        xl = self._app._app
+        if xl is None or xl is not self._session:
+            self._wb = None
+            raise ExcelSessionLostError(
+                f"Workbook '{self._name}' belongs to an Excel session that has ended."
+            )
+
         try:
-            return xl.Workbooks(self._name)
+            # Cheap liveness probe on the bound object itself. It also keeps
+            # the name current if the workbook was renamed by a Save As.
+            self._name = wb.Name
         except Exception as exc:
-            if not is_lookup_miss(exc):
+            if not is_session_lost(exc):
                 raise
+            # A closed workbook's object reports itself disconnected, as a
+            # dead Excel does. Ask the Application to tell them apart: if it
+            # is gone too, this raises and wrap_com_error reports the lost
+            # session.
+            _ = xl.Workbooks.Count
+            self._wb = None
             raise WorkbookNotFoundError(
                 f"Workbook '{self._name}' is no longer open.", cause=exc
             ) from exc
+        return wb
 
     # ///////////////////////////////////////////////////////////////
     # PROPERTIES
@@ -243,10 +279,8 @@ class WorkbookProxy:
             wb.ExportAsFixedFormat(0, str(dest))
         else:
             wb.SaveAs(str(dest), FileFormat=file_format)
-            # SaveAs renames the open workbook. This proxy resolves itself by
-            # name on every call, so without this the next call on it raises
-            # WorkbookNotFoundError. The PDF branch exports a copy and leaves
-            # the workbook's name alone.
+            # SaveAs renames the open workbook; keep the reported name in
+            # step. The PDF branch exports a copy and leaves the name alone.
             self._name = dest.name
 
         printer.success(f"Workbook saved as: {dest}")
@@ -270,4 +304,5 @@ class WorkbookProxy:
         self._check_thread()
         logger.debug("Closing workbook '%s' (save=%s).", self._name, save)
         self._get_wb().Close(SaveChanges=save)
+        self._wb = None
         printer.system(f"Workbook closed: {self._name}")
