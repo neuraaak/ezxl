@@ -19,7 +19,7 @@ from __future__ import annotations
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
-import os
+import tempfile
 from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,12 +29,12 @@ from typing import Any, cast
 import openpyxl
 from ezplog.lib_mode import get_logger, get_printer
 from openpyxl.styles import (
-    Alignment,
     Border,
     Color,
     PatternFill,
     Side,
 )
+from openpyxl.utils.cell import range_boundaries
 
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS
@@ -88,7 +88,7 @@ class _AlignOp:
     ref: str
     horizontal: str | None
     vertical: str | None
-    wrap: bool
+    wrap: bool | None
 
 
 _Operation = _ColumnWidthOp | _RowHeightOp | _FontOp | _FillOp | _BorderOp | _AlignOp
@@ -260,7 +260,7 @@ class ExcelFormatter:
         *,
         horizontal: str | None = None,
         vertical: str | None = None,
-        wrap: bool = False,
+        wrap: bool | None = None,
     ) -> ExcelFormatter:
         """Apply alignment to a cell or range.
 
@@ -273,7 +273,8 @@ class ExcelFormatter:
             vertical: Vertical alignment. Accepted values:
                 ``"top"``, ``"center"``, ``"bottom"``, ``"justify"``,
                 ``"distributed"``. ``None`` leaves the setting unchanged.
-            wrap: Enable text wrapping. Defaults to ``False``.
+            wrap: Enable or disable text wrapping.
+                ``None`` leaves the setting unchanged.
 
         Returns:
             ExcelFormatter: ``self`` for method chaining.
@@ -365,13 +366,14 @@ class ExcelFormatter:
                         cell.border = border_style
 
                 elif isinstance(op, _AlignOp):
-                    align_kwargs: dict[str, Any] = {"wrap_text": op.wrap}
-                    if op.horizontal is not None:
-                        align_kwargs["horizontal"] = op.horizontal
-                    if op.vertical is not None:
-                        align_kwargs["vertical"] = op.vertical
-                    align_style = Alignment(**align_kwargs)
                     for cell in _iter_cells(ws, op.ref):
+                        align_style = copy(cell.alignment)
+                        if op.horizontal is not None:
+                            align_style.horizontal = op.horizontal
+                        if op.vertical is not None:
+                            align_style.vertical = op.vertical
+                        if op.wrap is not None:
+                            align_style.wrap_text = op.wrap
                         cell.alignment = align_style
 
         except Exception as exc:
@@ -385,13 +387,21 @@ class ExcelFormatter:
         # openpyxl opens the destination with ZipFile(path, "w"), which
         # truncates it before writing a byte: an interrupted in-place save
         # would leave no original and no usable copy. Write beside the target
-        # and swap atomically instead.
-        tmp_path = out_path.with_name(f"{out_path.name}.ezxl-tmp")
+        # and swap atomically instead. Each save gets its own directory, so
+        # concurrent saves never share a temporary path and an existing file
+        # is never overwritten; cleanup removes only that directory. A
+        # directory rather than mkstemp keeps the default file permissions.
         try:
-            wb.save(str(tmp_path))
-            os.replace(tmp_path, out_path)
+            with tempfile.TemporaryDirectory(
+                prefix=f".{out_path.name}.",
+                suffix=".ezxl-tmp",
+                dir=out_path.parent,
+                ignore_cleanup_errors=True,
+            ) as tmp_dir:
+                tmp_path = Path(tmp_dir) / out_path.name
+                wb.save(str(tmp_path))
+                tmp_path.replace(out_path)
         except Exception as exc:
-            tmp_path.unlink(missing_ok=True)
             raise FormatterError(
                 f"Failed to save formatted workbook to '{out_path}': {exc}",
                 cause=exc,
@@ -411,7 +421,9 @@ class ExcelFormatter:
 def _iter_cells(ws: Any, ref: str):
     """Yield individual Cell objects from a worksheet reference.
 
-    Handles both single-cell references (``"A1"``) and ranges (``"A1:D5"``).
+    Handles single-cell references (``"A1"``), ranges (``"A1:D5"``) and
+    whole rows or columns (``"1:3"``, ``"A:C"``). Ranges are read row by
+    row rather than built in full first.
 
     Args:
         ws: An openpyxl Worksheet object.
@@ -420,15 +432,17 @@ def _iter_cells(ws: Any, ref: str):
     Yields:
         openpyxl Cell objects.
     """
-    cell_range = ws[ref]
-    # openpyxl returns a single Cell for a single address, or a tuple-of-tuples
-    # for a range reference.
-    if hasattr(cell_range, "__iter__") and not hasattr(cell_range, "value"):
-        # Range: iterate rows then cells.
-        for row in cell_range:
-            if hasattr(row, "__iter__") and not hasattr(row, "value"):
-                yield from row
-            else:
-                yield row
+    min_col, min_row, max_col, max_row = range_boundaries(ref)
+    if ":" not in ref and min_col is not None and min_row is not None:
+        yield ws[ref]
+    elif min_row is None:
+        # Whole columns ("A", "A:C"): same column-major order as ws[ref].
+        for column in ws.iter_cols(min_col=min_col, max_col=max_col):
+            yield from column
     else:
-        yield cell_range
+        # Cell ranges and whole rows: one row at a time, so a large range is
+        # never materialised before its first cell is formatted.
+        for row in ws.iter_rows(
+            min_row=min_row, max_row=max_row, min_col=min_col, max_col=max_col
+        ):
+            yield from row

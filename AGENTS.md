@@ -6,7 +6,7 @@ Instructions for AI agents (Claude, Codex, Gemini, Copilot, etc.) working on thi
 
 ## Project Overview
 
-**EzXl** is a Python library (3.11+) for Excel automation on Windows via COM (`win32com`), closed-file manipulation via `openpyxl`, and fast file conversion via `polars` / `fastexcel`. It also exposes a `click`-based CLI.
+**EzXl** is a Python library (3.13+) for Excel automation on Windows via COM (`win32com`), closed-file manipulation via `openpyxl`, and fast file conversion via `polars` / `fastexcel`. It also exposes a `typer`-based CLI.
 
 - **PyPI**: `ezxl` — [https://pypi.org/project/ezxl/](https://pypi.org/project/ezxl/)
 - **Docs**: [https://neuraaak.github.io/ezxl/](https://neuraaak.github.io/ezxl/)
@@ -22,7 +22,7 @@ src/ezxl/
 ├── __init__.py          # Public API, platform guard (win32 vs cross-platform)
 ├── _version.py          # Single source of truth for version string
 ├── exceptions.py        # All custom exceptions (EzXlError hierarchy)
-├── cli/                 # Click CLI entry point (ezxl command)
+├── cli/                 # Typer CLI entry point (ezxl command)
 │   ├── main.py
 │   └── commands/
 ├── core/                # COM automation — Windows only

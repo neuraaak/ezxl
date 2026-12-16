@@ -5,7 +5,7 @@ This tutorial takes you from a fresh virtual environment to a first successful w
 ## 🔧 Prerequisites
 
 - Windows with Microsoft Excel installed
-- Python 3.11 or later
+- Python 3.13 or later
 - Matching Python and Excel bitness
 
 ## 📝 Step 1 — Check Python and Excel bitness

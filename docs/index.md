@@ -84,7 +84,7 @@
 
 ## 📋 Requirements
 
-- Python 3.11 or later
+- Python 3.13 or later
 - Windows for COM automation and GUI helpers
 - Microsoft Excel installed only for live COM scenarios
 - Matching Python and Excel bitness for COM automation

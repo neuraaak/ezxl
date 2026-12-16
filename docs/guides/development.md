@@ -6,7 +6,7 @@ Use this guide to create a contributor-ready workspace with the current lint, ty
 
 - A cloned EzXl repository
 - `uv` installed locally
-- Python 3.11 or later
+- Python 3.13 or later
 
 ## 📝 Steps
 

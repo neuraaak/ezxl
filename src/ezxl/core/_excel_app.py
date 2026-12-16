@@ -329,26 +329,32 @@ class ExcelApp:
 
         Raises:
             ExcelThreadViolationError: If called from the wrong thread.
-            WorkbookNotFoundError: If no workbook with that name is open.
+            WorkbookNotFoundError: If no workbook with that name is open, or
+                if ``name`` is ``None`` and Excel has no active workbook.
             COMOperationError: If the COM call fails.
 
         Example:
             >>> wb = xl.workbook("report.xlsx")
         """
+        from ..exceptions import WorkbookNotFoundError
         from ._workbook import WorkbookProxy
 
         self._check_thread()
         xl = self._get_app()
 
         if name is None:
-            wb_name: str = xl.ActiveWorkbook.Name
+            # Excel reports no active workbook as None, not as a COM error.
+            active = xl.ActiveWorkbook
+            if active is None:
+                raise WorkbookNotFoundError(
+                    "No active workbook: Excel has no workbook open."
+                )
+            wb_name: str = active.Name
             logger.debug("Using active workbook: %s", wb_name)
             return WorkbookProxy(self, wb_name)
 
         # Validate the name exists before returning the proxy, so callers
         # get a clean WorkbookNotFoundError rather than a late COM fault.
-        from ..exceptions import WorkbookNotFoundError
-
         for i in range(1, xl.Workbooks.Count + 1):
             if xl.Workbooks(i).Name == name:
                 logger.debug("Resolved workbook by name: %s", name)

@@ -17,7 +17,8 @@ name = "ezxl"
 version = "1.6.0"
 description = "Windows Excel automation and file conversion library via COM, openpyxl, and polars."
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.13"
 authors = [{ name = "Neuraaak" }]
 maintainers = [{ name = "Neuraaak" }]
@@ -34,7 +35,6 @@ keywords = [
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.13",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: Microsoft :: Windows",
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",

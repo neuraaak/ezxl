@@ -18,10 +18,12 @@ from __future__ import annotations
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
 from pathlib import Path
+from typing import Any
 
 # Third-party imports
 import openpyxl
 import pytest
+from openpyxl.styles import Alignment
 
 # Local imports
 from ezxl.exceptions import FormatterError
@@ -63,6 +65,53 @@ def test_should_iter_cells_support_single_cell_and_range(sample_xlsx: Path) -> N
     assert len(single) == 1
     assert single[0].coordinate == "A1"
     assert [cell.coordinate for cell in range_cells] == ["A1", "B1", "A2", "B2"]
+
+
+def _flatten_reference(worksheet: Any, ref: str) -> list[str]:
+    """Return the coordinates ``worksheet[ref]`` covers, in its own order."""
+    selection = worksheet[ref]
+    if hasattr(selection, "coordinate"):
+        return [selection.coordinate]
+    return [
+        cell.coordinate
+        for group in selection
+        for cell in (group if isinstance(group, tuple) else (group,))
+    ]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("ref", ["A1", "A1:A1", "B2:C3", "1:2", "2", "A:B", "C"])
+def test_should_iter_cells_match_worksheet_indexing_when_given_any_reference(
+    sample_xlsx: Path, ref: str
+) -> None:
+    """Row-wise iteration must cover the same cells, in the same order."""
+    workbook = openpyxl.load_workbook(sample_xlsx)
+    worksheet = workbook.active
+    assert worksheet is not None
+
+    expected = _flatten_reference(worksheet, ref)
+
+    assert [cell.coordinate for cell in _iter_cells(worksheet, ref)] == expected
+
+
+@pytest.mark.unit
+def test_should_iter_cells_yield_first_cell_before_building_range_when_range_is_large(
+    sample_xlsx: Path,
+) -> None:
+    """A large range must be read row by row, not built in full first.
+
+    Regression guard: ``ws[ref]`` created every cell of the range before the
+    first one was formatted.
+    """
+    workbook = openpyxl.load_workbook(sample_xlsx)
+    worksheet = workbook.active
+    assert worksheet is not None
+    cells_before = len(worksheet._cells)
+
+    first = next(_iter_cells(worksheet, "A1:C100000"))
+
+    assert first.coordinate == "A1"
+    assert len(worksheet._cells) - cells_before <= 3
 
 
 # ///////////////////////////////////////////////////////////////
@@ -107,6 +156,62 @@ def test_should_apply_buffered_operations_when_saving_in_place(
     assert header_cell.alignment.horizontal == "center"
     assert header_cell.alignment.vertical == "top"
     assert header_cell.alignment.wrap_text is True
+
+
+@pytest.mark.unit
+def test_should_preserve_each_cell_alignment_when_only_horizontal_is_set(
+    sample_xlsx: Path,
+) -> None:
+    """A range update must not replace the distinct styles already on its cells."""
+    with sample_xlsx.open("rb") as source:
+        workbook = openpyxl.load_workbook(source)
+    worksheet = workbook.active
+    assert worksheet is not None
+    worksheet["A1"].alignment = Alignment(
+        horizontal="left", vertical="top", textRotation=30, wrapText=True, indent=2
+    )
+    worksheet["B1"].alignment = Alignment(
+        horizontal="right", vertical="bottom", textRotation=15, shrinkToFit=True
+    )
+    workbook.save(sample_xlsx)
+    workbook.close()
+
+    ExcelFormatter(sample_xlsx).align("A1:B1", horizontal="center").save()
+
+    with sample_xlsx.open("rb") as source:
+        workbook = openpyxl.load_workbook(source)
+    worksheet = workbook.active
+    assert worksheet is not None
+    assert worksheet["A1"].alignment == Alignment(
+        horizontal="center", vertical="top", textRotation=30, wrapText=True, indent=2
+    )
+    assert worksheet["B1"].alignment == Alignment(
+        horizontal="center", vertical="bottom", textRotation=15, shrinkToFit=True
+    )
+    workbook.close()
+
+
+@pytest.mark.unit
+def test_should_disable_wrap_without_resetting_alignment_when_false_is_explicit(
+    sample_xlsx: Path,
+) -> None:
+    """False overrides wrapping while supplied and omitted directions compose."""
+    (
+        ExcelFormatter(sample_xlsx)
+        .align("A1", horizontal="right", wrap=True)
+        .align("A1", vertical="top", wrap=False)
+        .save()
+    )
+
+    with sample_xlsx.open("rb") as source:
+        workbook = openpyxl.load_workbook(source)
+    worksheet = workbook.active
+    assert worksheet is not None
+    assert worksheet["A1"].alignment.horizontal == "right"
+    assert worksheet["A1"].alignment.vertical == "top"
+    # A false wrap can be omitted in the serialized Excel style.
+    assert not worksheet["A1"].alignment.wrap_text
+    workbook.close()
 
 
 @pytest.mark.unit
@@ -286,3 +391,52 @@ def test_should_leave_source_intact_when_save_fails_midwrite(
 
     assert sample_xlsx.read_bytes() == original
     assert not list(sample_xlsx.parent.glob("*.ezxl-tmp"))
+
+
+@pytest.mark.unit
+def test_should_leave_unrelated_file_untouched_when_it_has_legacy_temp_name(
+    sample_xlsx: Path,
+) -> None:
+    """A save must not overwrite or delete a file it did not create.
+
+    Regression guard: saves used the fixed path ``<name>.ezxl-tmp`` and
+    clobbered any file already there.
+    """
+    bystander = sample_xlsx.with_name(f"{sample_xlsx.name}.ezxl-tmp")
+    bystander.write_bytes(b"not ours")
+
+    ExcelFormatter(sample_xlsx).fill("A1", "FFFF00").save()
+
+    assert bystander.read_bytes() == b"not ours"
+    fill = openpyxl.load_workbook(sample_xlsx)["Sheet1"]["A1"].fill
+    assert str(fill.fgColor.rgb).endswith("FFFF00")
+
+
+@pytest.mark.unit
+def test_should_use_distinct_temp_paths_when_saving_same_destination_twice(
+    sample_xlsx: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Two saves to one destination must never share a temporary path."""
+    real_save = openpyxl.Workbook.save
+    temp_paths: list[Path] = []
+
+    def _record_save(workbook: openpyxl.Workbook, filename: str) -> None:
+        temp_paths.append(Path(filename))
+        real_save(workbook, filename)
+
+    monkeypatch.setattr(openpyxl.Workbook, "save", _record_save)
+
+    ExcelFormatter(sample_xlsx).column_width("A", 15).save()
+    ExcelFormatter(sample_xlsx).column_width("B", 20).save()
+
+    first, second = temp_paths
+    assert first != second
+    # resolve(): on Windows the fixture may hand out an 8.3 short path.
+    destination_dir = sample_xlsx.parent.resolve()
+    assert first.parent.parent.resolve() == destination_dir
+    assert second.parent.parent.resolve() == destination_dir
+    assert not first.parent.exists()
+    assert not second.parent.exists()
+    assert sorted(path.name for path in sample_xlsx.parent.iterdir()) == [
+        sample_xlsx.name
+    ]
