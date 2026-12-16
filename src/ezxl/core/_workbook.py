@@ -97,6 +97,7 @@ class WorkbookProxy:
         self._wb: Any = workbook
         # The Application the workbook lives in. If the ExcelApp later holds
         # another one (quit, then a new session), the workbook is gone.
+        # Released together with the workbook when this proxy is invalidated.
         self._session: Any = app._app
         self._name: str = workbook.Name
 
@@ -130,6 +131,7 @@ class WorkbookProxy:
         xl = self._app._app
         if xl is None or xl is not self._session:
             self._wb = None
+            self._session = None
             raise ExcelSessionLostError(
                 f"Workbook '{self._name}' belongs to an Excel session that has ended."
             )
@@ -147,6 +149,7 @@ class WorkbookProxy:
             # session.
             _ = xl.Workbooks.Count
             self._wb = None
+            self._session = None
             raise WorkbookNotFoundError(
                 f"Workbook '{self._name}' is no longer open.", cause=exc
             ) from exc
@@ -305,4 +308,5 @@ class WorkbookProxy:
         logger.debug("Closing workbook '%s' (save=%s).", self._name, save)
         self._get_wb().Close(SaveChanges=save)
         self._wb = None
+        self._session = None
         printer.system(f"Workbook closed: {self._name}")

@@ -14,8 +14,10 @@ from __future__ import annotations
 # IMPORTS
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
+import gc
 import sys
 import threading
+import weakref
 from typing import Any
 
 # Third-party imports
@@ -171,6 +173,80 @@ def test_should_invalidate_the_proxy_when_it_closes_the_workbook() -> None:
         proxy.save()
     assert original.close_calls == 1
     assert replacement.save_calls == 0
+
+
+@pytest.mark.parametrize(
+    "invalidation", ["close", "external_close", "detach", "replace"]
+)
+def test_should_release_the_application_when_the_proxy_is_invalidated(
+    invalidation: str,
+) -> None:
+    from ezxl.exceptions import ExcelSessionLostError, WorkbookNotFoundError
+
+    original = FakeWorkbook("budget.xlsx")
+    com, app, proxy = _session(original)
+    application_ref = weakref.ref(com)
+
+    if invalidation == "close":
+        proxy.close()
+    elif invalidation == "external_close":
+        original.closed = True
+        with pytest.raises(WorkbookNotFoundError):
+            proxy.save()
+    else:
+        app._app = FakeApp() if invalidation == "replace" else None
+        with pytest.raises(ExcelSessionLostError):
+            proxy.save()
+
+    app._app = None
+    del com
+    gc.collect()
+
+    assert application_ref() is None
+    with pytest.raises(WorkbookNotFoundError, match="has been closed"):
+        proxy.save()
+
+
+@pytest.mark.parametrize("disconnected", [False, True])
+def test_should_preserve_the_proxy_and_diagnostic_when_close_fails(
+    monkeypatch: pytest.MonkeyPatch, disconnected: bool
+) -> None:
+    from ezxl.exceptions import COMOperationError, ExcelSessionLostError
+
+    original = FakeWorkbook("budget.xlsx")
+    com, _app, proxy = _session(original)
+    error = _com_error(_DISCONNECTED_ARGS if disconnected else _MISS_ARGS)
+
+    def fail_close(SaveChanges: bool = False) -> None:  # noqa: N803, ARG001
+        raise error
+
+    with monkeypatch.context() as patch:
+        patch.setattr(original, "Close", fail_close)
+        expected = ExcelSessionLostError if disconnected else COMOperationError
+        with pytest.raises(expected) as raised:
+            proxy.close()
+
+    assert raised.value.__cause__ is error
+    assert proxy._wb is original
+    assert proxy._session is com
+    assert not original.closed
+    proxy.close()
+    assert original.close_calls == 1
+
+
+def test_should_preserve_the_proxy_when_close_is_called_from_another_thread() -> None:
+    from ezxl.exceptions import ExcelThreadViolationError
+
+    original = FakeWorkbook("budget.xlsx")
+    com, app, proxy = _session(original)
+    app._thread_id = -1
+
+    with pytest.raises(ExcelThreadViolationError):
+        proxy.close()
+
+    assert original.close_calls == 0
+    assert proxy._wb is original
+    assert proxy._session is com
 
 
 def test_should_invalidate_the_proxy_when_its_excel_session_ends() -> None:
