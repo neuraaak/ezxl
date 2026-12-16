@@ -81,6 +81,27 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Version: $VERSION"
 
+      # A release must be built from the very commit its tag names. 02 tags
+      # the commit it checked out, so the cascade always agrees; a manual run
+      # dispatched from a branch could build a newer commit under an older
+      # tag. Recovery therefore dispatches from the tag itself (see README).
+      - name: Verify the build commit matches the version tag
+        if: inputs.tag_action == 'create'
+        env:
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          if ! git fetch --no-tags --depth=1 origin "+refs/tags/$TAG:refs/tags/$TAG"; then
+            echo "::error::Tag $TAG not found: a release is published only from an existing version tag."
+            exit 1
+          fi
+          TAG_COMMIT=$(git rev-parse "refs/tags/$TAG^{commit}")
+          HEAD_COMMIT=$(git rev-parse HEAD)
+          if [ "$TAG_COMMIT" != "$HEAD_COMMIT" ]; then
+            echo "::error::Build commit $HEAD_COMMIT is not $TAG ($TAG_COMMIT). To recover a failed upload, dispatch this workflow from the tag $TAG."
+            exit 1
+          fi
+          echo "Build commit matches $TAG ($TAG_COMMIT)"
+
       - name: Enforce import contracts
         run: uv run --frozen poe imports
 
