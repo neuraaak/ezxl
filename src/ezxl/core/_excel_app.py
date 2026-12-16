@@ -153,6 +153,10 @@ class ExcelApp:
 
         Returns:
             ExcelApp: This instance, ready for use.
+
+        Raises:
+            ExcelThreadViolationError: If entered from a thread other than
+                the one that constructed this instance.
         """
         self._get_app()
         return self
@@ -163,7 +167,16 @@ class ExcelApp:
         Quits Excel only when this session started it. An instance that was
         already running — ``attach`` mode, or ``auto`` mode that found one —
         is left alive, together with the user's unsaved work.
+
+        Raises:
+            ExcelThreadViolationError: If exited from a thread other than
+                the one that constructed this instance. The COM reference
+                is then left untouched: releasing it there would cross the
+                STA boundary.
         """
+        # Checked before anything is released: quit() alone would not cover
+        # the borrowed-instance branch below, nor an instance never acquired.
+        self._check_thread()
         if self._owns_app:
             self.quit(save_changes=False)
         else:
@@ -185,9 +198,16 @@ class ExcelApp:
             The win32com Application COM object.
 
         Raises:
+            ExcelThreadViolationError: If called from a thread other than
+                the one that constructed this instance.
             ExcelNotAvailableError: If pywin32 is not installed or the COM
                 object cannot be obtained.
         """
+        # Every path to the COM object goes through here, including
+        # __enter__ and the GUI backends: checking the thread before the
+        # lazy acquisition keeps the object from being created, and cached,
+        # in another thread's apartment.
+        self._check_thread()
         if self._app is not None:
             return self._app
 
@@ -521,9 +541,9 @@ class ExcelApp:
         Example:
             >>> xl.quit(save_changes=False)
         """
+        self._check_thread()
         if self._app is None:
             return
-        self._check_thread()
         if not self._owns_app:
             logger.debug("quit(): Excel was not started by us — releasing only.")
             printer.system("ExcelApp released (Excel was already running).")
