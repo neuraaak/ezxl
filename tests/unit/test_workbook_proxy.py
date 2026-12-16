@@ -1,0 +1,250 @@
+# ///////////////////////////////////////////////////////////////
+# EZXL - WorkbookProxy and SheetProxy lookup unit tests
+# Project: EzXl
+# ///////////////////////////////////////////////////////////////
+
+"""Unit tests for how the COM proxies bind to their workbook and sheet.
+
+The COM layer is replaced by doubles, so no Excel process is involved.
+"""
+
+from __future__ import annotations
+
+# ///////////////////////////////////////////////////////////////
+# IMPORTS
+# ///////////////////////////////////////////////////////////////
+# Standard library imports
+import sys
+import threading
+from typing import Any
+
+# Third-party imports
+import pytest
+
+pytestmark = pytest.mark.skipif(
+    sys.platform != "win32", reason="core imports pywintypes (Windows-only)"
+)
+
+# ///////////////////////////////////////////////////////////////
+# DOUBLES
+# ///////////////////////////////////////////////////////////////
+
+# DISP_E_EXCEPTION carrying DISP_E_BADINDEX, as Excel reports a missing key.
+_MISS_ARGS = (-2147352567, "Exception occurred.", (0, None, None, None, 0, -2147352565))
+# RPC_E_DISCONNECTED, as pywin32 reports a dead Excel.
+_DISCONNECTED_ARGS = (-2147417848, "The object invoked has disconnected", None)
+
+
+def _com_error(args: tuple[object, ...]) -> BaseException:
+    import pywintypes
+
+    return pywintypes.com_error(*args, None)
+
+
+class FakeCollection:
+    """A COM collection that raises a chosen error for unknown keys."""
+
+    def __init__(self, items: dict[str, Any], error_args: tuple[object, ...]) -> None:
+        self.items = items
+        self.error_args = error_args
+
+    def __call__(self, key: str) -> Any:
+        if key in self.items:
+            return self.items[key]
+        raise _com_error(self.error_args)
+
+
+class FakeSheet:
+    def __init__(self) -> None:
+        self.calculate_calls = 0
+
+    def Calculate(self) -> None:  # noqa: N802 - mirrors the COM method name
+        self.calculate_calls += 1
+
+
+class FakeWorkbook:
+    """A COM Workbook. Once ``closed``, every access reports a disconnect."""
+
+    def __init__(self, name: str, error_args: tuple[object, ...] = _MISS_ARGS) -> None:
+        self._name = name
+        self.closed = False
+        self.Sheets = FakeCollection({"Data": FakeSheet()}, error_args)
+        self.save_calls = 0
+        self.close_calls = 0
+
+    @property
+    def Name(self) -> str:  # noqa: N802 - mirrors the COM property name
+        if self.closed:
+            raise _com_error(_DISCONNECTED_ARGS)
+        return self._name
+
+    def Save(self) -> None:  # noqa: N802 - mirrors the COM method name
+        if self.closed:
+            raise _com_error(_DISCONNECTED_ARGS)
+        self.save_calls += 1
+
+    def Close(self, SaveChanges: bool = False) -> None:  # noqa: N802, N803, ARG002
+        self.close_calls += 1
+        self.closed = True
+
+
+class FakeWorkbooks(FakeCollection):
+    def __init__(self) -> None:
+        super().__init__({}, _MISS_ARGS)
+        self.dead = False
+
+    @property
+    def Count(self) -> int:  # noqa: N802 - mirrors the COM property name
+        if self.dead:
+            raise _com_error(_DISCONNECTED_ARGS)
+        return len(self.items)
+
+
+class FakeApp:
+    def __init__(self) -> None:
+        self.Workbooks = FakeWorkbooks()
+
+    def open(self, wb: FakeWorkbook) -> FakeWorkbook:
+        self.Workbooks.items[wb.Name] = wb
+        return wb
+
+
+class FakeExcelApp:
+    """Stands in for ExcelApp: only what the proxies read from it."""
+
+    def __init__(self, com: FakeApp) -> None:
+        self._app: FakeApp | None = com
+        self._thread_id = threading.get_ident()
+
+    def _get_app(self) -> FakeApp | None:
+        return self._app
+
+
+def _workbook_proxy(app: FakeExcelApp, wb: FakeWorkbook) -> Any:
+    from ezxl.core._workbook import WorkbookProxy
+
+    return WorkbookProxy(app, wb)  # type: ignore[arg-type]
+
+
+def _session(wb: FakeWorkbook) -> tuple[FakeApp, FakeExcelApp, Any]:
+    com = FakeApp()
+    app = FakeExcelApp(com)
+    return com, app, _workbook_proxy(app, com.open(wb))
+
+
+# ///////////////////////////////////////////////////////////////
+# TESTS — binding to the original workbook
+# ///////////////////////////////////////////////////////////////
+
+
+def test_should_not_touch_a_same_name_replacement_when_the_original_was_closed() -> (
+    None
+):
+    """Regression guard: the proxy re-resolved by name on every call, so after
+    the original closed it sent save and close to a newer same-name workbook.
+    """
+    from ezxl.exceptions import WorkbookNotFoundError
+
+    original = FakeWorkbook("budget.xlsx")
+    com, _app, proxy = _session(original)
+    original.closed = True  # closed outside the proxy, e.g. by the user
+    replacement = com.open(FakeWorkbook("budget.xlsx"))
+
+    with pytest.raises(WorkbookNotFoundError):
+        proxy.save()
+    with pytest.raises(WorkbookNotFoundError):
+        proxy.close()
+
+    assert replacement.save_calls == 0
+    assert replacement.close_calls == 0
+
+
+def test_should_invalidate_the_proxy_when_it_closes_the_workbook() -> None:
+    from ezxl.exceptions import WorkbookNotFoundError
+
+    original = FakeWorkbook("budget.xlsx")
+    com, _app, proxy = _session(original)
+    proxy.close()
+    replacement = com.open(FakeWorkbook("budget.xlsx"))
+
+    with pytest.raises(WorkbookNotFoundError, match="has been closed"):
+        proxy.save()
+    assert original.close_calls == 1
+    assert replacement.save_calls == 0
+
+
+def test_should_invalidate_the_proxy_when_its_excel_session_ends() -> None:
+    from ezxl.exceptions import ExcelSessionLostError
+
+    original = FakeWorkbook("budget.xlsx")
+    _com, app, proxy = _session(original)
+    app._app = FakeApp()  # quit, then a new session on the same ExcelApp
+
+    with pytest.raises(ExcelSessionLostError):
+        proxy.save()
+    assert original.save_calls == 0
+
+
+def test_should_raise_session_lost_when_excel_itself_is_gone() -> None:
+    """A dead Excel disconnects the workbook too, but it is not "closed"."""
+    from ezxl.exceptions import ExcelSessionLostError
+
+    original = FakeWorkbook("budget.xlsx")
+    com, _app, proxy = _session(original)
+    original.closed = True
+    com.Workbooks.dead = True
+
+    with pytest.raises(ExcelSessionLostError):
+        proxy.save()
+
+
+def test_should_follow_the_workbook_through_a_save_as() -> None:
+    original = FakeWorkbook("budget.xlsx")
+    _com, _app, proxy = _session(original)
+    original._name = "budget_2027.xlsx"  # renamed by a Save As in Excel
+
+    proxy.save()
+
+    assert proxy.name == "budget_2027.xlsx"
+    assert original.save_calls == 1
+
+
+# ///////////////////////////////////////////////////////////////
+# TESTS — sheet lookup misses versus lost sessions
+# ///////////////////////////////////////////////////////////////
+
+
+def test_should_raise_sheet_not_found_when_the_sheet_is_gone() -> None:
+    from ezxl.core._sheet import SheetProxy
+    from ezxl.exceptions import SheetNotFoundError
+
+    _com, _app, proxy = _session(FakeWorkbook("budget.xlsx"))
+    sheet = SheetProxy(proxy, "Deleted")
+
+    with pytest.raises(SheetNotFoundError):
+        sheet.calculate()
+
+
+def test_should_raise_session_lost_when_excel_disconnects_during_sheet_lookup() -> None:
+    """Regression guard: a disconnect used to surface as SheetNotFoundError."""
+    from ezxl.core._sheet import SheetProxy
+    from ezxl.exceptions import ExcelSessionLostError
+
+    _com, _app, proxy = _session(
+        FakeWorkbook("budget.xlsx", error_args=_DISCONNECTED_ARGS)
+    )
+    sheet = SheetProxy(proxy, "Deleted")
+
+    with pytest.raises(ExcelSessionLostError):
+        sheet.calculate()
+
+
+def test_should_resolve_the_sheet_when_it_exists() -> None:
+    from ezxl.core._sheet import SheetProxy
+
+    wb = FakeWorkbook("budget.xlsx")
+    _com, _app, proxy = _session(wb)
+
+    SheetProxy(proxy, "Data").calculate()
+
+    assert wb.Sheets.items["Data"].calculate_calls == 1

@@ -36,6 +36,21 @@ branch before it ever runs for real on `main`.
 - **`vX-latest`** — floating major alias, force-pushed to the latest **release**
   only (on `create`), never on every commit.
 
+## Recovering a failed upload
+
+If `02` created `vX.Y.Z` but the PyPI upload in `03` failed, publish again by
+dispatching `03 · Publish` **from the tag**, never from a branch:
+
+1. Actions → **03 · Publish** → **Run workflow**.
+2. In **Use workflow from**, pick the tag `vX.Y.Z` (Tags tab).
+3. Set `tag_action` to `create`.
+
+On `create`, `03` checks that the commit it builds is the one `vX.Y.Z` points
+to, and fails otherwise: a run dispatched from `main` after newer commits
+landed would build them under the old version number. `skip-existing` makes
+the replay safe if part of the release did reach PyPI. If the `pypi`
+environment restricts which refs may deploy, it must allow the `v*` tags.
+
 ## Why a single orchestrator (`02`)
 
 A tag pushed by `GITHUB_TOKEN` does **not** trigger another workflow (loop

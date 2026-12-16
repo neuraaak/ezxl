@@ -17,6 +17,8 @@ from __future__ import annotations
 # ///////////////////////////////////////////////////////////////
 # Standard library imports
 import sys
+import threading
+from collections.abc import Callable
 from typing import Any
 
 # Third-party imports
@@ -265,6 +267,76 @@ def test_should_release_and_not_leak_when_initialisation_fails(
 
     assert app._app is None, "the broken object must not be cached"
     assert created[0].quit_calls == 1, "the orphaned process must be quit"
+
+
+# ///////////////////////////////////////////////////////////////
+# TESTS — thread affinity
+# ///////////////////////////////////////////////////////////////
+
+
+def _run_in_thread(action: Callable[[], object]) -> BaseException | None:
+    """Run ``action`` on a new thread and return what it raised, if anything."""
+    raised: list[BaseException] = []
+
+    def target() -> None:
+        try:
+            action()
+        except BaseException as exc:  # handed back to the test thread
+            raised.append(exc)
+
+    worker = threading.Thread(target=target)
+    worker.start()
+    worker.join()
+    return raised[0] if raised else None
+
+
+@pytest.mark.parametrize("mode", ["dispatch", "attach", "auto"])
+def test_should_not_acquire_excel_when_entered_from_another_thread(
+    patch_win32: Any, mode: str
+) -> None:
+    """Entering from a foreign thread must fail before any COM object exists.
+
+    Regression guard: ``__enter__`` resolved the COM object without checking
+    the thread, so it was created and cached in the wrong apartment.
+    """
+    from ezxl import ExcelApp
+    from ezxl.exceptions import ExcelThreadViolationError
+
+    fake = patch_win32(running=FakeApp())
+    app = ExcelApp(mode=mode)  # type: ignore[arg-type]
+
+    raised = _run_in_thread(app.__enter__)
+
+    assert isinstance(raised, ExcelThreadViolationError)
+    assert fake.calls == []
+    assert app._app is None
+
+
+@pytest.mark.parametrize(
+    ("mode", "running"),
+    [("dispatch", None), ("attach", FakeApp()), ("auto", FakeApp())],
+)
+def test_should_keep_the_com_reference_when_exited_from_another_thread(
+    patch_win32: Any, mode: str, running: FakeApp | None
+) -> None:
+    """Exiting from a foreign thread must neither quit nor release Excel."""
+    from ezxl import ExcelApp
+    from ezxl.exceptions import ExcelThreadViolationError
+
+    patch_win32(running=running)
+    app = ExcelApp(mode=mode)  # type: ignore[arg-type]
+    app.__enter__()
+    com = app._app
+
+    raised = _run_in_thread(lambda: app.__exit__(None, None, None))
+
+    assert isinstance(raised, ExcelThreadViolationError)
+    assert app._app is com
+    assert com.quit_calls == 0
+
+    # The owning thread can still close the session normally.
+    app.__exit__(None, None, None)
+    assert app._app is None
 
 
 # ///////////////////////////////////////////////////////////////

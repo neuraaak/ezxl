@@ -20,11 +20,47 @@ from __future__ import annotations
 from pathlib import Path
 
 # Third-party imports
+import openpyxl
 import polars as pl
 import pytest
 
 # Local imports
-from ezxl.io._converters import csv_to_xlsx, read_csv, read_excel, xlsx_to_csv
+from ezxl.io._converters import (
+    csv_to_xlsx,
+    read_csv,
+    read_excel,
+    read_sheet,
+    xlsx_to_csv,
+)
+
+# ///////////////////////////////////////////////////////////////
+# FIXTURES
+# ///////////////////////////////////////////////////////////////
+
+
+@pytest.fixture
+def two_sheet_xlsx(temp_dir: Path) -> Path:
+    """Create a workbook with two sheets, ``First`` and ``Second``.
+
+    Args:
+        temp_dir: Temporary directory fixture.
+
+    Returns:
+        Path: Absolute path to the created ``.xlsx`` file.
+    """
+    path = temp_dir / "two_sheets.xlsx"
+    wb = openpyxl.Workbook()
+    first = wb.active
+    assert first is not None
+    first.title = "First"
+    first.append(["a"])
+    first.append([1])
+    second = wb.create_sheet("Second")
+    second.append(["b"])
+    second.append([2])
+    wb.save(path)
+    return path
+
 
 # ///////////////////////////////////////////////////////////////
 # TESTS — read_excel
@@ -80,6 +116,64 @@ def test_should_read_excel_forward_polars_args_kwargs(
         "infer_schema_length": 123,
         "sheet_name": "Sheet1",
     }
+
+
+@pytest.mark.unit
+def test_should_return_a_dict_of_dataframes_when_read_excel_selects_every_sheet(
+    two_sheet_xlsx: Path,
+) -> None:
+    """``sheet_id=0`` reads every sheet into a dict keyed by sheet name."""
+    sheets = read_excel(two_sheet_xlsx, sheet_id=0)
+
+    assert isinstance(sheets, dict)
+    assert list(sheets) == ["First", "Second"]
+    assert sheets["Second"].to_dicts() == [{"b": 2}]
+
+
+# ///////////////////////////////////////////////////////////////
+# TESTS — read_sheet
+# ///////////////////////////////////////////////////////////////
+
+
+@pytest.mark.unit
+def test_should_return_rows_with_headers_when_read_sheet_reads_one_sheet(
+    two_sheet_xlsx: Path,
+) -> None:
+    """A single sheet comes back row-major, headers first."""
+    assert read_sheet(two_sheet_xlsx, "Second") == [["b"], [2]]
+    assert read_sheet(two_sheet_xlsx, sheet_id=2) == [["b"], [2]]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"sheet_id": 0},
+        {"sheet_id": [1, 2]},
+        {"sheet_name": ["First", "Second"]},
+        {"sheet_name": ("First",)},
+    ],
+)
+def test_should_raise_value_error_when_read_sheet_options_select_several_sheets(
+    two_sheet_xlsx: Path, options: dict[str, object]
+) -> None:
+    """Multi-sheet options are rejected with a pointer to read_excel."""
+    with pytest.raises(ValueError, match="read_excel"):
+        read_sheet(two_sheet_xlsx, **options)
+
+
+@pytest.mark.unit
+def test_should_raise_value_error_when_polars_returns_several_sheets(
+    sample_xlsx: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A dict result is rejected even if the options did not look multi-sheet."""
+    monkeypatch.setattr(
+        "ezxl.io._converters.pl.read_excel",
+        lambda *_args, **_kwargs: {"A": pl.DataFrame(), "B": pl.DataFrame()},
+    )
+
+    with pytest.raises(ValueError, match="2 sheets"):
+        read_sheet(sample_xlsx)
 
 
 # ///////////////////////////////////////////////////////////////

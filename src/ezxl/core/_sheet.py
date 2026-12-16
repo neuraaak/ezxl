@@ -27,7 +27,7 @@ from ezplog.lib_mode import get_logger
 
 # Local imports
 from ..exceptions import SheetNotFoundError
-from ..utils._com_utils import assert_main_thread, wrap_com_error
+from ..utils._com_utils import assert_main_thread, is_lookup_miss, wrap_com_error
 from ..utils._pywintypes_compat import COM_TIME_TYPE
 
 if TYPE_CHECKING:
@@ -158,11 +158,17 @@ class SheetProxy:
 
         Raises:
             SheetNotFoundError: If the sheet no longer exists.
+            WorkbookNotFoundError: If the workbook is no longer open.
+
+        Any other failure, a lost COM session included, propagates as is so
+        that ``wrap_com_error`` translates it.
         """
+        wb = self._workbook._get_wb()
         try:
-            wb = self._workbook._get_wb()
             return wb.Sheets(self._name)
         except Exception as exc:
+            if not is_lookup_miss(exc):
+                raise
             raise SheetNotFoundError(
                 f"Sheet '{self._name}' is no longer available in "
                 f"'{self._workbook.name}'.",

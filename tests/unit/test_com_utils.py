@@ -109,6 +109,55 @@ def test_should_reraise_untouched_when_error_is_not_com() -> None:
 
 
 # ///////////////////////////////////////////////////////////////
+# TESTS — is_lookup_miss
+# ///////////////////////////////////////////////////////////////
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        # Excel's usual shape: DISP_E_EXCEPTION carrying DISP_E_BADINDEX.
+        (-2147352567, "Exception occurred.", (0, None, None, None, 0, -2147352565)),
+        # DISP_E_BADINDEX as the HRESULT itself.
+        (-2147352565, "Invalid index.", None),
+    ],
+)
+def test_should_report_a_lookup_miss_when_the_key_is_not_in_the_collection(
+    args: tuple[object, ...],
+) -> None:
+    """Only DISP_E_BADINDEX, direct or in the excepinfo, is a confirmed miss."""
+    import pywintypes
+
+    from ezxl.utils._com_utils import is_lookup_miss
+
+    assert is_lookup_miss(pywintypes.com_error(*args, None))
+
+
+@pytest.mark.parametrize(
+    "exc_factory",
+    [
+        # RPC_E_DISCONNECTED: the session is gone, the item may well exist.
+        lambda com_error: com_error(-2147417848, "disconnected", None, None),
+        # DISP_E_EXCEPTION with an unrelated scode.
+        lambda com_error: com_error(
+            -2147352567, "Exception occurred.", (0, None, None, None, 0, 5), None
+        ),
+        lambda _com_error: KeyError("not a COM error"),
+    ],
+)
+def test_should_not_report_a_lookup_miss_when_the_failure_is_something_else(
+    exc_factory: object,
+) -> None:
+    """A disconnect or any other failure must not pass for a missing item."""
+    import pywintypes
+
+    from ezxl.utils._com_utils import is_lookup_miss
+
+    assert callable(exc_factory)
+    assert not is_lookup_miss(exc_factory(pywintypes.com_error))
+
+
+# ///////////////////////////////////////////////////////////////
 # TESTS — assert_main_thread
 # ///////////////////////////////////////////////////////////////
 
