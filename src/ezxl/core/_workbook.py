@@ -25,7 +25,7 @@ from ezplog.lib_mode import get_logger, get_printer
 
 # Local imports
 from ..exceptions import SheetNotFoundError, WorkbookNotFoundError
-from ..utils._com_utils import assert_main_thread, wrap_com_error
+from ..utils._com_utils import assert_main_thread, is_lookup_miss, wrap_com_error
 
 if TYPE_CHECKING:
     from ._excel_app import ExcelApp
@@ -102,11 +102,16 @@ class WorkbookProxy:
 
         Raises:
             WorkbookNotFoundError: If no open workbook matches ``self._name``.
+
+        Any other failure, a lost COM session included, propagates as is so
+        that ``wrap_com_error`` translates it.
         """
         xl = self._app._get_app()
         try:
             return xl.Workbooks(self._name)
         except Exception as exc:
+            if not is_lookup_miss(exc):
+                raise
             raise WorkbookNotFoundError(
                 f"Workbook '{self._name}' is no longer open.", cause=exc
             ) from exc

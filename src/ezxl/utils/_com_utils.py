@@ -49,9 +49,51 @@ _DISCONNECTED_HRESULTS: frozenset[int] = frozenset(
     ]
 )
 
+# DISP_E_BADINDEX (0x8002000B): what a COM collection raises for a key it
+# does not hold, e.g. ``Workbooks("missing.xlsx")``. Excel usually wraps it
+# in DISP_E_EXCEPTION and reports it as the ``scode`` of the excepinfo.
+_DISP_E_BADINDEX: int = 0x8002000B
+
 # ///////////////////////////////////////////////////////////////
 # FUNCTIONS
 # ///////////////////////////////////////////////////////////////
+
+
+def _hresult(exc: BaseException) -> int:
+    """Return the unsigned HRESULT of a COM error, or 0 if it carries none.
+
+    pywin32 delivers the HRESULT as a *signed* 32-bit int (RPC_E_DISCONNECTED
+    arrives as -2147417848), while the constants above are unsigned. Mask
+    before comparing, or the lookup never matches.
+    """
+    first_arg: object = exc.args[0] if exc.args else 0
+    return (first_arg & 0xFFFFFFFF) if isinstance(first_arg, int) else 0
+
+
+def is_lookup_miss(exc: BaseException) -> bool:
+    """Tell whether a COM error means "no such item in this collection".
+
+    Only a confirmed miss qualifies: a ``pywintypes.com_error`` whose HRESULT,
+    or the ``scode`` of its excepinfo, is ``DISP_E_BADINDEX``. A disconnected
+    server, a busy Excel or any other failure does not, so callers can turn a
+    miss into a "not found" error and let everything else reach
+    :func:`wrap_com_error`.
+
+    Args:
+        exc: The exception raised by a COM collection lookup.
+
+    Returns:
+        bool: ``True`` only for a confirmed lookup miss.
+    """
+    if not isinstance(exc, COM_EXCEPTION_TYPE):
+        return False
+    if _hresult(exc) == _DISP_E_BADINDEX:
+        return True
+    excepinfo: object = exc.args[2] if len(exc.args) > 2 else None
+    if isinstance(excepinfo, tuple) and len(excepinfo) > 5:
+        scode: object = excepinfo[5]
+        return isinstance(scode, int) and (scode & 0xFFFFFFFF) == _DISP_E_BADINDEX
+    return False
 
 
 def wait_until_ready(xl_app: Any, timeout: float = 30.0) -> None:
@@ -114,14 +156,7 @@ def wrap_com_error[**FuncP, FuncR](
             return func(*args, **kwargs)
         except Exception as exc:
             if isinstance(exc, COM_EXCEPTION_TYPE):
-                first_arg: object = exc.args[0] if exc.args else 0
-                # pywin32 delivers the HRESULT as a *signed* 32-bit int
-                # (RPC_E_DISCONNECTED arrives as -2147417848), while the
-                # constants below are unsigned. Mask before comparing, or the
-                # lookup never matches and the hex formatting prints garbage.
-                hresult: int = (
-                    (first_arg & 0xFFFFFFFF) if isinstance(first_arg, int) else 0
-                )
+                hresult = _hresult(exc)
                 if hresult in _DISCONNECTED_HRESULTS:
                     raise ExcelSessionLostError(
                         f"Excel COM session lost (HRESULT 0x{hresult:08X}): {exc}",
