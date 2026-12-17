@@ -71,7 +71,7 @@ If you only need to build the documentation locally:
 
 ```bash
 uv sync --group docs
-uv run mkdocs serve
+uv run poe docs
 ```
 
 ## ✅ Result

@@ -270,3 +270,6 @@ user_settings/
 # Local audit reports
 .tmp/
 .senior-review/
+
+# Generated coverage embedded in the Zensical site
+docs/coverage/report/

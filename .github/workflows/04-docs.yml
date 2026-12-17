@@ -3,7 +3,7 @@ name: 04 · Docs
 # Two jobs, because the mode decides the command (mike is a branch-push tool:
 # it builds and pushes in one go, so splitting the deploy would build twice):
 #
-#   build → pull requests only: `mkdocs build --strict`, no write permission.
+#   build → pull requests only: `zensical build --strict`, no write permission.
 #   docs  → the cascade from 02-tag-sync, keyed on the `tag_action` INPUT:
 #             create  → mike deploy <version> + move `latest` alias
 #             skip    → mike deploy `dev` alias (state of main between releases)
@@ -19,6 +19,7 @@ on:
     paths:
       - "docs/**"
       - "mkdocs.yml"
+      - "overrides/**"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/04-docs.yml"
@@ -64,9 +65,8 @@ jobs:
           python-version: "3.13"
           enable-cache: true
       - run: uv sync --frozen --no-build --group docs --group test
-      # The mkdocs-coverage plugin crashes on a missing (or empty) htmlcov/, so
-      # the report has to exist before the build — it is a docs input here, not
-      # a test run.
+      # Zensical embeds docs/coverage/report/ via coverage.md; generate it
+      # before building, as a docs input without a coverage threshold.
       - name: Generate coverage report
         run: uv run --frozen --no-build poe docs-coverage
       # --strict: a dead nav entry or a broken reference fails the PR instead of
@@ -97,7 +97,9 @@ jobs:
           python-version: "3.13"
           enable-cache: true
 
-      - run: uv sync --frozen --no-build --group docs --group test
+      # Only deployment installs the git-sourced Zensical mike fork.
+      # All later mike calls use --no-sync, matching ezplog.
+      - run: uv sync --frozen --group docs --group test --group deploy
 
       - name: Generate coverage report
         run: uv run --frozen --no-build poe docs-coverage
