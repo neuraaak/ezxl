@@ -1,9 +1,8 @@
 name: 03 · Publish
 
-# Build on reusable calls and direct dispatches. Only a direct dispatch of
-# this workflow with tag_action=create uploads here; automated releases upload
-# in the top-level 02 workflow so OIDC and PEP 740 share the same identity.
-# Manual recovery defaults to preview and verifies tag-to-build integrity.
+# The sole OIDC publisher, directly dispatched by 02 or manually for recovery.
+# create: verify tag/commit, validate/build, upload, then release docs.
+# preview (default): validate/build and docs preview, without upload or deploy.
 
 on:
   workflow_dispatch:
@@ -16,18 +15,14 @@ on:
         options:
           - preview
           - create
-  workflow_call:
-    outputs:
       version:
-        value: ${{ jobs.validate.outputs.version }}
-    inputs:
-      version:
-        required: true
-        type: string
-      tag_action:
+        description: "Expected package version (optional for manual runs)"
         required: false
         type: string
-        default: create # create | preview
+      expected_sha:
+        description: "Expected commit from 02 (optional for manual runs)"
+        required: false
+        type: string
 
 permissions: {}
 
@@ -50,6 +45,15 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Verify the dispatched commit
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          if [ -n "$EXPECTED_SHA" ] && [ "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]; then
+            echo "::error::The dispatched ref moved since 02 validated it; rerun 02 on the new commit."
+            exit 1
+          fi
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -86,7 +90,12 @@ jobs:
         if: inputs.tag_action == 'create'
         env:
           TAG: v${{ steps.version.outputs.version }}
+          BUILD_REF: ${{ github.ref }}
         run: |
+          if [ "$BUILD_REF" != "refs/tags/$TAG" ]; then
+            echo "::error::Release mode must be dispatched from the version tag $TAG."
+            exit 1
+          fi
           if ! git fetch --no-tags --depth=1 origin "+refs/tags/$TAG:refs/tags/$TAG"; then
             echo "::error::Tag $TAG not found: a release is published only from an existing version tag."
             exit 1
@@ -99,14 +108,10 @@ jobs:
           fi
           echo "Build commit matches $TAG ($TAG_COMMIT)"
 
-      # A direct recovery dispatch has no upstream 01-ci gate. The dedicated
-      # task excludes live Excel tests and uses the Linux coverage policy.
+      # Revalidate every dispatch, including manual recovery. Never trust an
+      # input claiming CI passed; exclude live Excel and use Linux coverage.
       - name: Verify the dispatch gate passes
-        if: github.event_name == 'workflow_dispatch' && github.workflow == '03 · Publish'
         run: uv run --frozen --no-build poe check-ci
-
-      - name: Enforce import contracts
-        run: uv run --frozen --no-build poe imports
 
       - name: Build package
         run: uv run --frozen --no-build poe build
@@ -144,9 +149,7 @@ jobs:
   publish:
     name: Publish (PyPI)
     needs: validate
-    # github.workflow is the caller name for workflow_call: only a direct
-    # dispatch of 03 may upload here. 02 owns its own top-level upload job.
-    if: inputs.tag_action == 'create' && github.workflow == '03 · Publish' && github.event_name == 'workflow_dispatch'
+    if: inputs.tag_action == 'create'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -181,3 +184,18 @@ jobs:
           echo "- **Package**: ${{ env.PACKAGE_NAME }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Version**: ${{ needs.validate.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **URL**: https://pypi.org/project/${{ env.PACKAGE_NAME }}/${{ needs.validate.outputs.version }}/" >> "$GITHUB_STEP_SUMMARY"
+
+
+  docs:
+    name: Docs
+    needs: [validate, publish]
+    if: |
+      always() && needs.validate.result == 'success' &&
+      ( inputs.tag_action == 'preview' ||
+        ( inputs.tag_action == 'create' && needs.publish.result == 'success' ) )
+    permissions:
+      contents: write
+    uses: ./.github/workflows/04-docs.yml
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      tag_action: ${{ inputs.tag_action }}

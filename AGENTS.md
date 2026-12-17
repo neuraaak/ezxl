@@ -211,13 +211,13 @@ Numbered reusable workflows, one responsibility each, chained on push to `main`:
 00-install-deps  # primes the uv cache (keyed on uv.lock)
 01-ci            # lint | type-check | security -> test matrix; the quality gate
                  #   the matrix runs on Ubuntu and Windows
-02-tag-sync      # CI gate -> tag_action -> build via 03 -> OIDC upload -> 04
-03-publish       # reusable build; direct dispatch recovery upload (OIDC)
+02-tag-sync      # CI gate -> tag_action -> dispatch 03 (skip -> dev docs)
+03-publish       # direct dispatch: validate/build -> OIDC upload -> 04
 04-docs          # build always; deploy latest / dev / none by tag_action
 ```
 
 `02-tag-sync` derives a three-state `tag_action` (`create` | `skip` | `preview`)
-and calls `03`/`04` directly — see `.github/workflows/README.md` for the full
+and dispatches `03` as a separate run (only `skip` calls `04` directly) — see `.github/workflows/README.md` for the full
 decision table.
 
 **Version source of truth**: `pyproject.toml` → `[project] version`. The `src/ezxl/_version.py` file is synced from it by the pre-commit hook.

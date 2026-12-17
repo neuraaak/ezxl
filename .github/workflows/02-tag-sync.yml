@@ -1,11 +1,8 @@
 name: 02 · Tag Sync
 
-# Release orchestrator. On push to main it runs CI as the release gate, decides
-# a three-state `tag_action` (create | skip | preview), creates the immutable
-# release tag on `create`, then cascades to 03-publish and 04-docs via `uses:`.
-#
-# A single orchestrator is required because a tag pushed by GITHUB_TOKEN does not
-# trigger another workflow (loop protection): we call 03/04 directly.
+# CI gate -> immutable tag decision -> dispatch 03 as a separate run.
+# GITHUB_TOKEN tag pushes do not trigger workflows, but workflow_dispatch does.
+# 03 owns build/upload and subsequent docs for create/preview; skip stays here.
 
 on:
   push:
@@ -100,70 +97,42 @@ jobs:
           echo "- **Version**: ${{ steps.version.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Tag**: ${{ steps.gate.outputs.tag_name }}" >> "$GITHUB_STEP_SUMMARY"
 
-  # The reusable workflow builds only; OIDC uploads stay in top-level jobs.
-  build:
-    name: Build package
-    needs: tag-sync
-    if: needs.tag-sync.outputs.tag_action != 'skip'
-    permissions:
-      contents: read
-      id-token: write # required by 03's dispatch-only upload job declaration
-    uses: ./.github/workflows/03-publish.yml
-    with:
-      version: ${{ needs.tag-sync.outputs.version }}
-      tag_action: ${{ needs.tag-sync.outputs.tag_action }}
-
   publish:
     name: Publish (PyPI)
-    needs: [tag-sync, build]
-    if: needs.tag-sync.outputs.tag_action == 'create'
+    needs: tag-sync
+    if: needs.tag-sync.outputs.tag_action != 'skip'
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     permissions:
-      contents: read
-      id-token: write
-    concurrency:
-      group: pypi-upload
-      cancel-in-progress: false
-    environment:
-      name: pypi
-      url: https://pypi.org/project/ezxl/${{ needs.build.outputs.version }}/
-
+      actions: write # dispatch 03 with the automatically supplied GITHUB_TOKEN
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: dist
-          path: dist/
-
-      - name: Publish (OIDC)
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-        with:
-          verbose: true
-          # Replay-safe: 02-tag-sync creates the tag before this job runs, so a
-          # release whose upload failed is recovered by dispatching 03 again.
-          # Without this, the replay would 409 on the already-present version.
-          skip-existing: true
-          attestations: true
-
-      - name: Summary
+      - name: Create publish workflow run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG_ACTION: ${{ needs.tag-sync.outputs.tag_action }}
+          VERSION: ${{ needs.tag-sync.outputs.version }}
+          TAG_NAME: ${{ needs.tag-sync.outputs.tag_name }}
+          SOURCE_REF: ${{ github.ref_name }}
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
-          echo "## 📦 Published to PyPI" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Package**: ezxl" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **Version**: ${{ needs.build.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
-          echo "- **URL**: https://pypi.org/project/ezxl/${{ needs.build.outputs.version }}/" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$TAG_ACTION" = "create" ]; then
+            TARGET_REF="$TAG_NAME"
+          else
+            TARGET_REF="$SOURCE_REF"
+          fi
+          gh workflow run 03-publish.yml --repo "$GH_REPO" --ref "$TARGET_REF" \
+            -f tag_action="$TAG_ACTION" -f version="$VERSION" -f expected_sha="$EXPECTED_SHA"
+          echo "### Publish workflow dispatched" >> "$GITHUB_STEP_SUMMARY"
+          echo "03 runs separately on $TARGET_REF ($TAG_ACTION). Its result determines publication and docs success." >> "$GITHUB_STEP_SUMMARY"
 
   docs:
     name: Docs
-    needs: [tag-sync, build, publish]
-    if: |
-      always() &&
-      needs.tag-sync.result == 'success' &&
-      ( needs.tag-sync.outputs.tag_action == 'skip' ||
-        ( needs.tag-sync.outputs.tag_action == 'preview' && needs.build.result == 'success' ) ||
-        needs.publish.result == 'success' )
+    needs: tag-sync
+    if: needs.tag-sync.outputs.tag_action == 'skip'
     permissions:
-      contents: write # mike pushes the built docs to the gh-pages branch
+      contents: write # mike pushes dev docs; create/preview are owned by 03
     uses: ./.github/workflows/04-docs.yml
     with:
       version: ${{ needs.tag-sync.outputs.version }}
-      tag_action: ${{ needs.tag-sync.outputs.tag_action }}
+      tag_action: skip
