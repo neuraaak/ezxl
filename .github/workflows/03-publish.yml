@@ -51,15 +51,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # Pinned for the same reason as in 01-ci: uv would otherwise pick the
-      # newest interpreter satisfying requires-python and build grimp from
-      # source on 3.15.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
           enable-cache: true
 
-      - run: uv sync --frozen --group dev
+      - run: uv sync --frozen --no-build --group dev
 
       # The caller's input must agree with pyproject.toml, or the artifact would
       # be published under a number that is not the one the tag points at.
@@ -68,7 +65,7 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version || '' }}
         run: |
-          FILE_VERSION=$(uv run --frozen poe -q read-version)
+          FILE_VERSION=$(uv run --frozen --no-build poe -q read-version)
           VERSION="${INPUT_VERSION:-$FILE_VERSION}"
           if [ -z "$VERSION" ]; then
             echo "::error::No version found in pyproject.toml"
@@ -102,14 +99,20 @@ jobs:
           fi
           echo "Build commit matches $TAG ($TAG_COMMIT)"
 
+      # A direct recovery dispatch has no upstream 01-ci gate. The dedicated
+      # task excludes live Excel tests and uses the Linux coverage policy.
+      - name: Verify the dispatch gate passes
+        if: github.event_name == 'workflow_dispatch' && github.workflow == '03 · Publish'
+        run: uv run --frozen --no-build poe check-ci
+
       - name: Enforce import contracts
-        run: uv run --frozen poe imports
+        run: uv run --frozen --no-build poe imports
 
       - name: Build package
-        run: uv run --frozen poe build
+        run: uv run --frozen --no-build poe build
 
       - name: Verify package metadata
-        run: uv run --frozen twine check dist/*
+        run: uv run --frozen --no-build twine check dist/*
 
       - name: Verify package contents
         run: |

@@ -38,17 +38,13 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # python-version is pinned on every setup-uv step: left to itself, uv
-      # resolves the newest interpreter satisfying requires-python (>=3.13) and
-      # the runners now offer 3.15, for which native dependencies such as grimp
-      # have no wheel — the source build then fails in PyO3.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
           enable-cache: true
-      - run: uv sync --frozen --group dev
-      - run: uv run --frozen poe lint
-      - run: uv run --frozen poe format-check
+      - run: uv sync --frozen --no-build --group dev
+      - run: uv run --frozen --no-build poe lint
+      - run: uv run --frozen --no-build poe format-check
 
   type-check:
     name: Type check & contracts
@@ -63,13 +59,13 @@ jobs:
         with:
           python-version: "3.13"
           enable-cache: true
-      - run: uv sync --frozen --group dev
+      - run: uv sync --frozen --no-build --group dev
       # pyright targets pythonPlatform = "Windows" so win32com/ctypes.windll
       # resolve on the Ubuntu runner; ty ignores unresolved Windows-only imports.
-      - run: uv run --frozen poe typecheck
+      - run: uv run --frozen --no-build poe typecheck
       # The poe task carries PYTHONPATH=src itself (import-linter 2.x needs
       # the package importable).
-      - run: uv run --frozen poe imports
+      - run: uv run --frozen --no-build poe imports
 
   security:
     name: Security scan (${{ matrix.os }})
@@ -81,15 +77,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest]
+        os: [ubuntu-24.04, windows-2025]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.13"
           enable-cache: true
-      - run: uv sync --frozen --group dev
-      - run: uv run --frozen poe security
+      - run: uv sync --frozen --no-build --group dev
+      - run: uv run --frozen --no-build poe security
 
   test:
     name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
@@ -106,7 +102,7 @@ jobs:
         # surface are exercised nowhere else. That also makes Windows the only
         # runner where the coverage total is meaningful, so it carries the gate.
         # Ubuntu proves the cross-platform modules stay importable.
-        os: [ubuntu-24.04, windows-latest]
+        os: [ubuntu-24.04, windows-2025]
         python: ["3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -114,21 +110,19 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
-      # Install dependencies from wheels only; pytest imports ezxl from src
-      # via pythonpath in pyproject.toml, so no editable project build is needed.
-      - run: uv sync --frozen --no-build --no-install-project --no-default-groups --group test
+      - run: uv sync --frozen --no-build --group dev
       # Both tasks deselect the `excel` marker (live Excel over COM: no runner
       # has an Excel installation). Only the Windows leg enforces the 85%
       # threshold: on Linux the win32-only modules never import, so the total
       # lands around 80% however well the testable code is covered.
-      - run: uv run --frozen --no-sync --no-build poe -e simple test-ci
+      - run: uv run --frozen --no-build poe test-ci
         if: runner.os == 'Windows'
-      - run: uv run --frozen --no-sync --no-build poe -e simple test-ci-nogate
+      - run: uv run --frozen --no-build poe test-ci-nogate
         if: runner.os != 'Windows'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13' && always()
+        if: always()
         with:
-          name: coverage-report
+          name: coverage-report-${{ matrix.os }}-${{ matrix.python }}
           path: |
             coverage.xml
             htmlcov/

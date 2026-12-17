@@ -131,8 +131,15 @@ by `skip-existing` do not acquire missing attestations retroactively.
 ## Supported test environments
 
 The test matrix covers Python 3.13, 3.14 and 3.15 on Ubuntu and Windows.
-It installs the locked runtime dependencies and the `test` group only, avoiding
-documentation tools (and their native extensions) on newer interpreters.
+Like ezplog, it installs the locked `dev` group with `--no-build` and runs
+the standard Poe executor. Dependency source builds are disabled throughout
+the workflows; documentation deployment reuses its environment with `--no-sync`.
 Security scanning installs the same frozen lockfile on both OSes, so the
 Windows audit includes `pywin32`, `pywinauto` and their platform dependencies.
 The Windows test jobs retain the 85% coverage gate.
+
+
+Manual recovery runs `poe check-ci` before building: the same quality checks
+as `poe check`, with the non-Excel test subset and Linux coverage policy.
+Windows runners are pinned to `windows-2025`, and each matrix cell uploads
+its own coverage artifact, matching ezplog's conventions.
