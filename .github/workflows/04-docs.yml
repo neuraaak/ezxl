@@ -99,7 +99,11 @@ jobs:
 
       # Only deployment installs the git-sourced Zensical mike fork.
       # All later mike calls use --no-sync, matching ezplog.
-      - run: uv sync --frozen --group docs --group test --group deploy
+      # Sonar's no-source-build rule is intentionally waived only here: mike
+      # is the reviewed squidfunk fork pinned by commit in uv.lock; no PyPI
+      # wheel supports Zensical. Remove this exception when native versioning
+      # or a compatible published wheel replaces the fork.
+      - run: uv sync --frozen --group docs --group test --group deploy # NOSONAR: deliberate build of the lockfile-pinned Zensical mike fork
 
       - name: Generate coverage report
         run: uv run --frozen --no-build poe docs-coverage
