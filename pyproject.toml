@@ -14,7 +14,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ezxl"
-version = "1.6.2"
+version = "1.6.3"
 description = "Windows Excel automation and file conversion library via COM, openpyxl, and polars."
 readme = "README.md"
 license = "MIT"
@@ -182,6 +182,11 @@ default_item_type = "cmd"
 [tool.poe.tasks.check]
 help = "Full local quality gate (mirrors CI)"
 sequence = ["format-check", "lint", "typecheck", "imports", "test"]
+default_item_type = "ref"
+
+[tool.poe.tasks.check-ci]
+help = "Quality gate for manual recovery without live Excel (Linux runner)"
+sequence = ["format-check", "lint", "typecheck", "imports", "test-ci-nogate"]
 default_item_type = "ref"
 
 # ///////////////////////////////////////////////////////////////

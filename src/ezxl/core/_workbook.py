@@ -29,7 +29,12 @@ from ..exceptions import (
     SheetNotFoundError,
     WorkbookNotFoundError,
 )
-from ..utils._com_utils import assert_main_thread, is_session_lost, wrap_com_error
+from ..utils._com_utils import (
+    assert_main_thread,
+    is_lookup_miss,
+    is_session_lost,
+    wrap_com_error,
+)
 
 if TYPE_CHECKING:
     from ._excel_app import ExcelApp
@@ -209,13 +214,20 @@ class WorkbookProxy:
         self._check_thread()
         wb = self._get_wb()
 
-        # Validate existence before constructing the proxy.
-        for i in range(1, wb.Sheets.Count + 1):
-            if wb.Sheets(i).Name == name:
+        # Excel resolves names natively (case-insensitively); retain our exact
+        # case contract without walking every tab on the successful path.
+        sheets = wb.Sheets
+        try:
+            candidate = sheets(name)
+        except Exception as exc:
+            if not is_lookup_miss(exc):
+                raise
+        else:
+            if candidate.Name == name:
                 logger.debug("Resolved sheet '%s' in '%s'.", name, self._name)
                 return SheetProxy(self, name)
 
-        available = [wb.Sheets(i).Name for i in range(1, wb.Sheets.Count + 1)]
+        available = [sheets(i).Name for i in range(1, sheets.Count + 1)]
         raise SheetNotFoundError(
             f"No sheet named '{name}' in '{self._name}'. Available sheets: {available}"
         )

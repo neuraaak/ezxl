@@ -57,7 +57,8 @@ class FakeCollection:
 
 
 class FakeSheet:
-    def __init__(self) -> None:
+    def __init__(self, name: str = "Data") -> None:
+        self.Name = name
         self.calculate_calls = 0
 
     def Calculate(self) -> None:  # noqa: N802 - mirrors the COM method name
@@ -324,3 +325,82 @@ def test_should_resolve_the_sheet_when_it_exists() -> None:
     SheetProxy(proxy, "Data").calculate()
 
     assert wb.Sheets.items["Data"].calculate_calls == 1
+
+
+class CountingSheets(FakeCollection):
+    """Model Excel's case-insensitive keys and record collection accesses."""
+
+    def __init__(self, error_args: tuple[object, ...] = _MISS_ARGS) -> None:
+        super().__init__(
+            {f"Sheet{i}": FakeSheet(f"Sheet{i}") for i in range(200)}, error_args
+        )
+        self.calls: list[str | int] = []
+        self.count_reads = 0
+
+    @property
+    def Count(self) -> int:  # noqa: N802
+        self.count_reads += 1
+        return len(self.items)
+
+    def __call__(self, key: str | int) -> Any:
+        self.calls.append(key)
+        if isinstance(key, int):
+            return list(self.items.values())[key - 1]
+        for name, sheet in self.items.items():
+            if name.casefold() == key.casefold():
+                return sheet
+        raise _com_error(self.error_args)
+
+
+def test_should_resolve_a_named_sheet_without_enumerating_tabs() -> None:
+    wb = FakeWorkbook("budget.xlsx")
+    sheets = CountingSheets()
+    wb.Sheets = sheets
+    _com, _app, proxy = _session(wb)
+
+    sheet = proxy.sheet("Sheet199")
+
+    assert sheet._name == "Sheet199"
+    assert sheets.calls == ["Sheet199"]
+    assert sheets.count_reads == 0
+
+
+@pytest.mark.parametrize("name", ["Absent", "sheet199"])
+def test_should_enumerate_once_for_missing_or_wrong_case_sheet(name: str) -> None:
+    from ezxl.exceptions import SheetNotFoundError
+
+    wb = FakeWorkbook("budget.xlsx")
+    sheets = CountingSheets()
+    wb.Sheets = sheets
+    _com, _app, proxy = _session(wb)
+
+    with pytest.raises(SheetNotFoundError, match="Available sheets") as raised:
+        proxy.sheet(name)
+
+    assert "Sheet199" in str(raised.value)
+    assert sheets.calls == [name, *range(1, 201)]
+    assert sheets.count_reads == 1
+
+
+@pytest.mark.parametrize(
+    ("error_args", "exception_name"),
+    [
+        (_DISCONNECTED_ARGS, "ExcelSessionLostError"),
+        ((-2147418111, "Busy", None), "COMOperationError"),
+    ],
+)
+def test_should_preserve_com_failures_without_enumerating_for_diagnostics(
+    error_args: tuple[object, ...], exception_name: str
+) -> None:
+    from ezxl import exceptions
+
+    wb = FakeWorkbook("budget.xlsx")
+    sheets = CountingSheets(error_args)
+    wb.Sheets = sheets
+    _com, _app, proxy = _session(wb)
+
+    with pytest.raises(getattr(exceptions, exception_name)):
+        proxy.sheet("Absent")
+
+    assert sheets.calls == ["Absent"]
+    assert sheets.count_reads == 0

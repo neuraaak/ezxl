@@ -8,8 +8,8 @@ order. The number sorts them in the file tree and documents the cascade.
 01-ci            ← lint ∥ type-check ∥ security → test matrix; the quality gate
                    (the matrix runs Ubuntu + Windows; security gates the
                     workflow, not the matrix)
-02-tag-sync      ← orchestrator: CI gate → tag_action → cascade 03 then 04
-03-publish       ← build always; upload to PyPI on `create` only (OIDC)
+02-tag-sync      ← orchestrator: CI gate → tag_action → build via 03 → top-level upload → 04
+03-publish       ← reusable build; top-level manual recovery upload (OIDC)
 04-docs          ← build always; deploy latest / dev / none by tag_action
 ```
 
@@ -18,7 +18,7 @@ order. The number sorts them in the file tree and documents the cascade.
 `02-tag-sync` does **not** bump the version — a human writes it in
 `pyproject.toml`. On each run it derives one signal, `tag_action`:
 
-| `tag_action` | When                                        | Tag                           | 03 Publish            | 04 Docs                   |
+| `tag_action` | When                                        | Tag                           | Build / publish       | 04 Docs                   |
 | ------------ | ------------------------------------------- | ----------------------------- | --------------------- | ------------------------- |
 | `create`     | push to `main`, `vX.Y.Z` doesn't exist yet  | create `vX.Y.Z` + `vX-latest` | upload (OIDC)         | deploy `X.Y.Z` + `latest` |
 | `skip`       | push to `main`, `vX.Y.Z` already exists     | none                          | **not called**        | deploy `dev` alias        |
@@ -38,7 +38,7 @@ branch before it ever runs for real on `main`.
 
 ## Recovering a failed upload
 
-If `02` created `vX.Y.Z` but the PyPI upload in `03` failed, publish again by
+If `02` created `vX.Y.Z` but its PyPI upload failed, publish again by
 dispatching `03 · Publish` **from the tag**, never from a branch:
 
 1. Actions → **03 · Publish** → **Run workflow**.
@@ -61,7 +61,9 @@ than relying on a `push: tags` event that would never fire.
 
 In a reusable workflow the `github` context is **inherited from the caller**, so
 `github.event_name` inside `03`/`04` is the caller's event (`push`), never
-`workflow_call`. Publish/deploy steps therefore gate on the `tag_action` input.
+`workflow_call`. Publish/deploy steps therefore gate on `tag_action`. The manual upload in
+`03` additionally requires its own workflow name and a dispatch event, so a
+reusable call (including a manual `02` run) cannot upload twice.
 
 ## No `secrets: inherit`
 
@@ -98,3 +100,46 @@ Tests marked `excel` drive a live Excel instance over COM: they need Windows and
 an Excel installation, so every CI job deselects them (`poe test-ci`,
 `poe docs-coverage`) and the COM/GUI modules they cover are omitted from the
 coverage gate. Run them locally on Windows with `uv run poe test`.
+
+
+## PyPI publisher identities and attestations
+
+PyPA recommends keeping the OIDC upload job outside reusable workflows.
+The automated upload is a top-level job in `02-tag-sync.yml`; recovery is a
+top-level job in `03-publish.yml`. Both explicitly enable PEP 740 attestations,
+use the `pypi` environment, and serialize uploads through `pypi-upload`.
+The reusable call to `03` only builds and validates the tagged commit; its
+upload job checks the caller workflow name as well as `tag_action=create`
+and direct dispatch, including when `02` itself was dispatched manually.
+
+Before merging a release, verify these two Trusted Publishers on the
+[PyPI project publishing settings](https://pypi.org/manage/project/ezxl/settings/publishing/):
+
+| Owner | Repository | Workflow | Environment | Path |
+| --- | --- | --- | --- | --- |
+| neuraaak | ezxl | `02-tag-sync.yml` | `pypi` | Automated release |
+| neuraaak | ezxl | `03-publish.yml` | `pypi` | Manual recovery from `vX.Y.Z` |
+
+Registry configuration cannot be inferred from repository YAML. Keep both
+publishers; the workflow filename and environment must match exactly.
+After the first release, check the provenance links for **both** wheel and
+sdist on PyPI, then verify each downloaded distribution with
+`pypi-attestations verify pypi <distribution-file>`. A preview does not obtain
+PyPI upload credentials or prove registry acceptance. Existing files skipped
+by `skip-existing` do not acquire missing attestations retroactively.
+
+## Supported test environments
+
+The test matrix covers Python 3.13, 3.14 and 3.15 on Ubuntu and Windows.
+Like ezplog, it installs the locked `dev` group with `--no-build` and runs
+the standard Poe executor. Dependency source builds are disabled throughout
+the workflows; documentation deployment reuses its environment with `--no-sync`.
+Security scanning installs the same frozen lockfile on both OSes, so the
+Windows audit includes `pywin32`, `pywinauto` and their platform dependencies.
+The Windows test jobs retain the 85% coverage gate.
+
+
+Manual recovery runs `poe check-ci` before building: the same quality checks
+as `poe check`, with the non-Excel test subset and Linux coverage policy.
+Windows runners are pinned to `windows-2025`, and each matrix cell uploads
+its own coverage artifact, matching ezplog's conventions.

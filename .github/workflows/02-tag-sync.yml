@@ -51,7 +51,7 @@ jobs:
       - name: Resolve version
         id: version
         run: |
-          VERSION=$(uv run --frozen poe -q read-version)
+          VERSION=$(uv run --frozen --no-build poe -q read-version)
           if [ -z "$VERSION" ]; then
             echo "::error::No version found in pyproject.toml"
             exit 1
@@ -100,28 +100,66 @@ jobs:
           echo "- **Version**: ${{ steps.version.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
           echo "- **Tag**: ${{ steps.gate.outputs.tag_name }}" >> "$GITHUB_STEP_SUMMARY"
 
-  # Publish is irreversible → runs before docs. Not called on `skip` (already
-  # published); on `preview` it builds + packages only (no upload).
-  publish:
-    name: Publish (PyPI)
+  # The reusable workflow builds only; OIDC uploads stay in top-level jobs.
+  build:
+    name: Build package
     needs: tag-sync
     if: needs.tag-sync.outputs.tag_action != 'skip'
     permissions:
       contents: read
-      id-token: write # OIDC trusted publishing — no secrets passed
+      id-token: write # required by 03's dispatch-only upload job declaration
     uses: ./.github/workflows/03-publish.yml
     with:
       version: ${{ needs.tag-sync.outputs.version }}
       tag_action: ${{ needs.tag-sync.outputs.tag_action }}
 
+  publish:
+    name: Publish (PyPI)
+    needs: [tag-sync, build]
+    if: needs.tag-sync.outputs.tag_action == 'create'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: pypi-upload
+      cancel-in-progress: false
+    environment:
+      name: pypi
+      url: https://pypi.org/project/ezxl/${{ needs.build.outputs.version }}/
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+
+      - name: Publish (OIDC)
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          verbose: true
+          # Replay-safe: 02-tag-sync creates the tag before this job runs, so a
+          # release whose upload failed is recovered by dispatching 03 again.
+          # Without this, the replay would 409 on the already-present version.
+          skip-existing: true
+          attestations: true
+
+      - name: Summary
+        run: |
+          echo "## 📦 Published to PyPI" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Package**: ezxl" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Version**: ${{ needs.build.outputs.version }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **URL**: https://pypi.org/project/ezxl/${{ needs.build.outputs.version }}/" >> "$GITHUB_STEP_SUMMARY"
+
   docs:
     name: Docs
-    needs: [tag-sync, publish]
+    needs: [tag-sync, build, publish]
     if: |
       always() &&
       needs.tag-sync.result == 'success' &&
       ( needs.tag-sync.outputs.tag_action == 'skip' ||
-        needs.tag-sync.outputs.tag_action == 'preview' ||
+        ( needs.tag-sync.outputs.tag_action == 'preview' && needs.build.result == 'success' ) ||
         needs.publish.result == 'success' )
     permissions:
       contents: write # mike pushes the built docs to the gh-pages branch
