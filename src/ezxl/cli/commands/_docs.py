@@ -16,11 +16,14 @@ import webbrowser
 # Third-party imports
 import typer
 
+# Local imports
+from ..._version import __version__
+
 # ///////////////////////////////////////////////////////////////
 # CONSTANTS
 # ///////////////////////////////////////////////////////////////
 
-DOCS_URL = "https://neuraaak.github.io/ezxl/"
+DOCS_URL = f"https://neuraaak.github.io/ezxl/{__version__}/"
 
 
 # ///////////////////////////////////////////////////////////////
@@ -29,7 +32,7 @@ DOCS_URL = "https://neuraaak.github.io/ezxl/"
 
 
 def docs_command() -> None:
-    """Open the ezxl documentation website in the default browser."""
+    """Open documentation for the installed ezxl version in the default browser."""
     try:
         opened = webbrowser.open(DOCS_URL, new=2)
     except (OSError, RuntimeError, webbrowser.Error) as e:

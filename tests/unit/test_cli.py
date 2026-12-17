@@ -115,8 +115,9 @@ def test_should_report_the_url_when_the_browser_opens(
     result = runner.invoke(cli, ["docs"])
 
     assert result.exit_code == 0
-    assert opened == [_docs.DOCS_URL]
-    assert _docs.DOCS_URL in result.output
+    expected_url = f"https://neuraaak.github.io/ezxl/{ezxl.__version__}/"
+    assert opened == [expected_url]
+    assert expected_url in result.output
 
 
 def test_should_print_the_bare_url_when_no_browser_is_available(
@@ -127,7 +128,9 @@ def test_should_print_the_bare_url_when_no_browser_is_available(
     result = runner.invoke(cli, ["docs"])
 
     assert result.exit_code == 0
-    assert result.output.strip() == _docs.DOCS_URL
+    assert result.output.strip() == (
+        f"https://neuraaak.github.io/ezxl/{ezxl.__version__}/"
+    )
 
 
 def test_should_exit_with_one_when_the_browser_errors(
