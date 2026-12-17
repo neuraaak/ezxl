@@ -131,7 +131,7 @@ jobs:
     needs: tag-sync
     if: needs.tag-sync.outputs.tag_action == 'skip'
     permissions:
-      contents: write # mike pushes dev docs; create/preview are owned by 03
+      contents: write # mike pushes unreleased docs; create/preview are owned by 03
     uses: ./.github/workflows/04-docs.yml
     with:
       version: ${{ needs.tag-sync.outputs.version }}
