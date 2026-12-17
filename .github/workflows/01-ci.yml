@@ -114,14 +114,16 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
           enable-cache: true
-      - run: uv sync --frozen --no-default-groups --group test
+      # Install dependencies from wheels only; pytest imports ezxl from src
+      # via pythonpath in pyproject.toml, so no editable project build is needed.
+      - run: uv sync --frozen --no-build --no-install-project --no-default-groups --group test
       # Both tasks deselect the `excel` marker (live Excel over COM: no runner
       # has an Excel installation). Only the Windows leg enforces the 85%
       # threshold: on Linux the win32-only modules never import, so the total
       # lands around 80% however well the testable code is covered.
-      - run: uv run --frozen --no-default-groups --group test poe -e simple test-ci
+      - run: uv run --frozen --no-sync --no-build poe -e simple test-ci
         if: runner.os == 'Windows'
-      - run: uv run --frozen --no-default-groups --group test poe -e simple test-ci-nogate
+      - run: uv run --frozen --no-sync --no-build poe -e simple test-ci-nogate
         if: runner.os != 'Windows'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.os == 'ubuntu-24.04' && matrix.python == '3.13' && always()
