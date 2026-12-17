@@ -19,11 +19,19 @@ ezxl [OPTIONS] COMMAND [ARGS]...
 
 | Command | Description                                           |
 | :------ | :---------------------------------------------------- |
-| `docs`  | Open the online documentation in the default browser. |
+| `docs`  | Open documentation for the installed package version. |
 
 ### `docs`
 
 No command-specific options.
+
+Opens `https://neuraaak.github.io/ezxl/<version>/` in the default browser,
+where `<version>` comes from the installed package's `_version.py` module.
+For example, ezxl 1.6.3 opens `https://neuraaak.github.io/ezxl/1.6.3/`,
+rather than the documentation for a newer release under `latest`.
+If no browser is available, the command prints the same versioned URL.
+The matching documentation must have been published; the command does not
+fall back to `latest` or `unreleased`.
 
 ## 🧪 Examples
 
