@@ -1,5 +1,5 @@
 # ///////////////////////////////////////////////////////////////
-# MKDOCS CONFIGURATION
+# ZENSICAL CONFIGURATION (mkdocs.yml format, read natively by Zensical)
 # ///////////////////////////////////////////////////////////////
 
 site_name: ezxl Documentation
@@ -23,6 +23,7 @@ validation:
 
 theme:
   name: material
+  custom_dir: overrides
   language: en
   palette:
     - scheme: default
@@ -38,6 +39,10 @@ theme:
         icon: material/brightness-4
         name: Switch to light mode
   features:
+    - announce.dismiss
+    - navigation.instant
+    - navigation.instant.prefetch
+    - navigation.instant.progress
     - navigation.tabs
     - navigation.tabs.sticky
     - navigation.sections
@@ -49,6 +54,8 @@ theme:
     - search.highlight
     - search.share
     - content.code.copy
+    - content.code.select
+    - content.footnote.tooltips
     - content.code.annotate
     - content.tabs.link
     - content.tooltips
@@ -92,12 +99,9 @@ nav:
 # PLUGINS
 # ///////////////////////////////////////////////////////////////
 
+# Search and section indexes are built in. Coverage is generated into
+# docs/coverage/report/ and embedded by coverage.md, like ezplog.
 plugins:
-  - search
-  - section-index
-  - coverage:
-      page_path: coverage
-      html_report_dir: htmlcov
   - mkdocstrings:
       default_handler: python
       handlers:
@@ -148,8 +152,8 @@ markdown_extensions:
       check_paths: true
       base_path: ['.', 'docs']
   - pymdownx.emoji:
-      emoji_index: !!python/name:material.extensions.emoji.twemoji
-      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+      emoji_index: !!python/name:zensical.extensions.emoji.twemoji
+      emoji_generator: !!python/name:zensical.extensions.emoji.to_svg
   - pymdownx.magiclink:
       repo_url_shorthand: true
       user: neuraaak
@@ -187,6 +191,12 @@ extra:
 
 extra_css:
   - stylesheets/extra.css
+
+# Vendored Tablesort is reinitialised for instant navigation (no CDN).
+extra_javascript:
+  - javascripts/vendor/tablesort.min.js
+  - javascripts/vendor/tablesort.number.min.js
+  - javascripts/tablesort.js
 
 copyright: >
   Copyright &copy; 2026 Neuraaak -

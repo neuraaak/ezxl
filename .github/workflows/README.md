@@ -98,3 +98,14 @@ Manual recovery runs `poe check-ci` before building: the same quality checks
 as `poe check`, with the non-Excel test subset and Linux coverage policy.
 Windows runners are pinned to `windows-2025`, and each matrix cell uploads
 its own coverage artifact, matching ezplog's conventions.
+
+
+## Zensical documentation
+
+Like ezplog, Zensical reads the existing `mkdocs.yml`. Search and section
+indexes are built in; mkdocstrings renders the API. `poe docs-coverage`
+generates `docs/coverage/report/`, embedded by coverage.md. The git-sourced
+Zensical fork of mike is locked in the separate `deploy` group and installed
+only by the docs deployment job (without `--no-build`). The cache primer
+excludes that group; later mike commands use `--no-sync`. PR builds and all
+create/skip/preview semantics stay the same.
