@@ -8,7 +8,7 @@ workflow, not a reusable workflow: it is the only OIDC upload implementation.
 01-ci            <- lint / types / security / OS x Python tests
 02-tag-sync      <- CI -> tag decision -> dispatch 03 (separate run)
 03-publish       <- validate/build -> optional upload -> call 04
-04-docs          <- versioned / dev / preview docs
+04-docs          <- versioned / unreleased / preview docs
 ```
 
 ## Modes
@@ -16,7 +16,7 @@ workflow, not a reusable workflow: it is the only OIDC upload implementation.
 | Mode | 02 | 03 | 04 |
 | --- | --- | --- | --- |
 | create | CI, create immutable version tag, dispatch 03 on that tag | Verify tag/commit, quality gate, build, OIDC upload | Version + latest, only after successful upload |
-| skip | Version tag exists; call 04 directly | Not dispatched | Dev alias |
+| skip | Version tag exists; call 04 directly | Not dispatched | Unreleased snapshot |
 | preview | Off-main dispatch; CI, no tag, dispatch 03 on source ref | Quality gate and build; no upload | Build only, no push |
 
 `03` also supports direct manual dispatch with `create` or `preview` (default).
@@ -109,3 +109,10 @@ Zensical fork of mike is locked in the separate `deploy` group and installed
 only by the docs deployment job (without `--no-build`). The cache primer
 excludes that group; later mike commands use `--no-sync`. PR builds and all
 create/skip/preview semantics stay the same.
+
+
+The `skip` path publishes the current `main` documentation as `unreleased`.
+It replaces that snapshot on every deployment; numbered releases and `latest`
+are preserved. After a successful deployment it removes the legacy `dev`
+version from mike, so the selector has only one unreleased entry. This cleanup
+is idempotent and never runs on `preview`.

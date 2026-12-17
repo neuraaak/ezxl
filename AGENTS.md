@@ -211,9 +211,9 @@ Numbered reusable workflows, one responsibility each, chained on push to `main`:
 00-install-deps  # primes the uv cache (keyed on uv.lock)
 01-ci            # lint | type-check | security -> test matrix; the quality gate
                  #   the matrix runs on Ubuntu and Windows
-02-tag-sync      # CI gate -> tag_action -> dispatch 03 (skip -> dev docs)
+02-tag-sync      # CI gate -> tag_action -> dispatch 03 (skip -> unreleased docs)
 03-publish       # direct dispatch: validate/build -> OIDC upload -> 04
-04-docs          # build always; deploy latest / dev / none by tag_action
+04-docs          # build always; deploy latest / unreleased / none by tag_action
 ```
 
 `02-tag-sync` derives a three-state `tag_action` (`create` | `skip` | `preview`)
