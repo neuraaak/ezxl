@@ -1388,12 +1388,19 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>docs</code></td>
-<td style="text-align: left;">Open the online documentation in the default browser.</td>
+<td style="text-align: left;">Open documentation for the installed package version.</td>
 </tr>
 </tbody>
 </table>
 <h3 id="docs"><code>docs</code><a class="headerlink" href="#docs" title="Anchor link to this section">&para;</a></h3>
 <p>No command-specific options.</p>
+<p>Opens <code>https://neuraaak.github.io/ezxl/&lt;version&gt;/</code> in the default browser,
+where <code>&lt;version&gt;</code> comes from the installed package's <code>_version.py</code> module.
+For example, ezxl 1.6.3 opens <code>https://neuraaak.github.io/ezxl/1.6.3/</code>,
+rather than the documentation for a newer release under <code>latest</code>.
+If no browser is available, the command prints the same versioned URL.
+The matching documentation must have been published; the command does not
+fall back to <code>latest</code> or <code>unreleased</code>.</p>
 <h2 id="examples">🧪 Examples<a class="headerlink" href="#examples" title="Anchor link to this section">&para;</a></h2>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>ezxl<span class="w"> </span>--version
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>ezxl<span class="w"> </span>docs
