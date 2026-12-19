@@ -30,7 +30,6 @@ venv.bak/
 # =============================================================================
 # Artifacts de build
 build/
-!.scripts/build/
 dist/
 *.egg-info/
 *.egg
