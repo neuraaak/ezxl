@@ -165,6 +165,7 @@ test-fast = "pytest -n auto -m 'not slow and not excel'"
 docs = "zensical serve"
 docs-build = "zensical build --clean --strict"
 docs-coverage = "pytest -m 'not excel' --cov=src/ezxl --cov-report=html:docs/coverage/report --cov-report=xml -q"
+docs-widgets = "python .scripts/dev/generate_docs_widgets.py"
 graph = "python .scripts/dev/generate_architecture_graph.py"
 version = "python .scripts/dev/update_version.py"
 # Single source for the version in CI: 02, 03 and 04 all read it this way

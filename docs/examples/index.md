@@ -5,6 +5,13 @@ Copy-paste-ready examples for the most common EzXl scenarios.
 !!! tip "🚀 Assumption"
     All examples assume the package is already installed in the current environment.
 
+## 🧩 Build your own example
+
+Pick a task and adjust its options, then copy the code. The defaults are the
+ones of the ezxl functions.
+
+--8<-- "includes/example-generator.md"
+
 ## 🧭 Choosing a session mode
 
 | Mode | Gets | Quits Excel on exit |
@@ -24,7 +31,7 @@ from ezxl import ExcelApp
 
 # Work with whatever Excel the user has open, else start one.
 with ExcelApp(mode="auto") as xl:
-    workbook = xl.workbook()        # their active workbook, if any
+    workbook = xl.workbook()  # their active workbook, if any
     print(workbook.name)
 ```
 

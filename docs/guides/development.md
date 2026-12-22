@@ -134,6 +134,14 @@ If you only need the fast code-quality loop during feature work:
 
 EzXl centralizes runtime-only `pywintypes` members in compatibility helpers so that `ty` and `pyright` can type-check the COM boundary without scattered local workarounds.
 
+If you change `docs/examples/sales_report.py`, or the signature of a function
+used by the [example generator](../examples/index.md#build-your-own-example),
+regenerate the fragments in `includes/`. A test fails while they are out of date.
+
+```bash
+uv run poe docs-widgets
+```
+
 If you need to bump the release version, edit `version` under `[project]` in
 `pyproject.toml` — it is the single source of truth — then sync `_version.py`
 from it:
