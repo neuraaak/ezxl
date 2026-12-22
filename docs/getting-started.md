@@ -114,6 +114,14 @@ with ExcelApp(mode="dispatch", visible=False) as xl:
 
 You should see the updated value in Excel the next time you open the workbook.
 
+## 🎬 Without Excel
+
+The closed-file functions need neither Windows nor Excel. This script turns a
+CSV file into a formatted workbook, then reads it back. The files and output
+below come from a real run.
+
+--8<-- "includes/workflow-demo.md"
+
 ## ✅ What you built
 
 You created a working EzXl environment, opened a workbook through COM, read a cell, and saved a change back to disk.
@@ -126,4 +134,4 @@ You created a working EzXl environment, opened a workbook through COM, read a ce
 - [How to install ezxl](guides/configuration.md)
 - [How to run tests locally](guides/testing.md)
 - [API reference](api/index.md)
-- [Examples](examples/index.md)
+- [Build your own example](examples/index.md#build-your-own-example)

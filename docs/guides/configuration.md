@@ -77,3 +77,5 @@ uv run poe docs
 ## ✅ Result
 
 You have a virtual environment with EzXl installed, the COM registration step completed, and a command you can use to verify the package import immediately.
+
+Next, [build your own example](../examples/index.md#build-your-own-example) for the task you have in mind.

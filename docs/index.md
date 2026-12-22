@@ -59,6 +59,15 @@
 !!! tip "🚀 Fast path"
     Use the closed-file functions when you do not need a running Excel process.
 
+## 🎬 See it work
+
+This script turns a CSV file into a formatted workbook, then reads it back. It
+runs on any OS, without Excel. The files and output below come from a real run.
+
+--8<-- "includes/workflow-demo.md"
+
+[Build your own example](examples/index.md#build-your-own-example){ .md-button }
+
 ## ✨ Key features
 
 - Excel COM lifecycle management through `ExcelApp`, `WorkbookProxy`, and `SheetProxy`
@@ -70,17 +79,63 @@
 
 ## 📚 Documentation
 
-| Section                               | Description                                                        |
-| :------------------------------------ | :----------------------------------------------------------------- |
-| [Getting started](getting-started.md) | Install ezxl and complete a first workbook read in a few minutes.  |
-| [Concepts](concepts/index.md)         | Design rationale behind the package split and backend strategy.    |
-| [Guides](guides/index.md)             | Task-oriented recipes for installation, development, and testing.  |
-| [API reference](api/index.md)         | Curated overview of the public Python API.                         |
-| [CLI reference](cli/index.md)         | Command and option tables for the `ezxl` executable.               |
-| [Examples](examples/index.md)         | Copy-paste-ready snippets for common automation and I/O scenarios. |
-| [Architecture](architecture.md)       | Generated import graph and structural overview.                    |
-| [Coverage](coverage.md)               | Coverage report page generated from `coverage.xml`.                |
-| [Changelog](changelog.md)             | Release notes generated from Conventional Commits.                 |
+<div class="grid cards" markdown>
+
+- :material-rocket-launch: **[Getting started](getting-started.md)**
+
+    ---
+
+    Install ezxl and complete a first workbook read in a few minutes.
+
+- :material-lightbulb-on: **[Concepts](concepts/index.md)**
+
+    ---
+
+    Design rationale behind the package split and backend strategy.
+
+- :material-map: **[Guides](guides/index.md)**
+
+    ---
+
+    Task-oriented recipes for installation, development, and testing.
+
+- :material-api: **[API reference](api/index.md)**
+
+    ---
+
+    Curated overview of the public Python API.
+
+- :material-console: **[CLI reference](cli/index.md)**
+
+    ---
+
+    Command and option tables for the `ezxl` executable.
+
+- :material-code-braces: **[Examples](examples/index.md)**
+
+    ---
+
+    An example generator and copy-paste-ready snippets.
+
+- :material-graph: **[Architecture](architecture.md)**
+
+    ---
+
+    Generated import graph and structural overview.
+
+- :material-shield-check: **[Coverage](coverage.md)**
+
+    ---
+
+    Coverage report page generated from `coverage.xml`.
+
+- :material-history: **[Changelog](changelog.md)**
+
+    ---
+
+    Release notes generated from Conventional Commits.
+
+</div>
 
 ## 📋 Requirements
 
