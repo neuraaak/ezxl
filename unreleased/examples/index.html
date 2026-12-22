@@ -28,7 +28,7 @@
         
       
       
-      <link rel="icon" href="../assets/images/favicon.png">
+      <link rel="icon" href="../assets/favicon.ico">
       <meta name="generator" content="zensical-0.1.7">
     
     
@@ -65,7 +65,9 @@
       
     
     
-      <link rel="stylesheet" href="../stylesheets/extra.css">
+      <link rel="stylesheet" href="../stylesheets/ez-base.css">
+    
+      <link rel="stylesheet" href="../stylesheets/theme.css">
     
     <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
     
@@ -130,8 +132,7 @@
   <nav class="md-header__inner md-grid" aria-label="Header">
     <a href="./.." title="ezxl Documentation" class="md-header__button md-logo" aria-label="ezxl Documentation" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+  <img src="../assets/logo-min.png" alt="ezxl Documentation">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -162,9 +163,19 @@
     
     
     
-    <input class="md-option" data-md-color-media="None" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
     
-      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
@@ -172,9 +183,9 @@
     
     
     
-    <input class="md-option" data-md-color-media="None" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
     
-      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
       </label>
     
@@ -482,8 +493,7 @@
   <label class="md-nav__title" for="__drawer">
     <a href="./.." title="ezxl Documentation" class="md-nav__button md-logo" aria-label="ezxl Documentation" data-md-component="logo">
       
-  
-  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+  <img src="../assets/logo-min.png" alt="ezxl Documentation">
 
     </a>
     ezxl Documentation
@@ -1388,9 +1398,9 @@
 ones of the ezxl functions.</p>
 <!-- Generated by `uv run poe docs-widgets`. Do not edit. -->
 
-<div class="ezxl-generator">
+<div class="ez-generator">
 <script type="application/json">[{"id": "xlsx-to-csv", "label": "Convert XLSX to CSV", "requires": "Any OS, no Excel needed", "fields": [{"name": "source", "label": "Source workbook", "value": "sample.xlsx"}, {"name": "dest", "label": "Destination CSV", "value": "sample.csv"}, {"name": "sheet", "label": "Sheet", "value": null, "hint": "First sheet"}, {"name": "separator", "label": "Separator", "value": ",", "choices": [{"value": ",", "label": "Comma"}, {"value": ";", "label": "Semicolon"}, {"value": "\t", "label": "Tab"}, {"value": "|", "label": "Pipe"}]}], "lines": [{"text": "from pathlib import Path"}, {"text": ""}, {"text": "from ezxl import xlsx_to_csv"}, {"text": ""}, {"text": "dest = Path({dest})"}, {"text": "if dest.exists():"}, {"text": "    raise FileExistsError(dest)"}, {"text": ""}, {"text": "xlsx_to_csv("}, {"text": "    source={source},"}, {"text": "    dest=dest,"}, {"text": "    sheet={sheet},", "unlessDefault": "sheet"}, {"text": "    separator={separator},", "unlessDefault": "separator"}, {"text": ")"}], "notes": [{"text": "Stops if the destination file already exists."}]}, {"id": "csv-to-xlsx", "label": "Convert CSV to XLSX", "requires": "Any OS, no Excel needed", "fields": [{"name": "source", "label": "Source CSV", "value": "sample.csv"}, {"name": "dest", "label": "Destination workbook", "value": "sample.xlsx"}, {"name": "sheet_name", "label": "Sheet to create", "value": "Sheet1"}], "lines": [{"text": "from pathlib import Path"}, {"text": ""}, {"text": "from ezxl import csv_to_xlsx"}, {"text": ""}, {"text": "dest = Path({dest})"}, {"text": "if dest.exists():"}, {"text": "    raise FileExistsError(dest)"}, {"text": ""}, {"text": "csv_to_xlsx("}, {"text": "    source={source},"}, {"text": "    dest=dest,"}, {"text": "    sheet_name={sheet_name},", "unlessDefault": "sheet_name"}, {"text": ")"}], "notes": [{"text": "Stops if the destination file already exists."}, {"text": "The source must be a comma-separated UTF-8 file."}]}, {"id": "read-worksheet", "label": "Read a worksheet", "requires": "Any OS, no Excel needed", "fields": [{"name": "result", "label": "Result", "value": "read_excel", "choices": [{"value": "read_excel", "label": "polars DataFrame"}, {"value": "read_sheet", "label": "List of rows"}]}, {"name": "source", "label": "Source workbook", "value": "sample.xlsx"}, {"name": "sheet", "label": "Sheet", "value": null, "hint": "First sheet"}], "lines": [{"text": "from ezxl import read_excel", "when": {"result": ["read_excel"]}}, {"text": "from ezxl import read_sheet", "when": {"result": ["read_sheet"]}}, {"text": ""}, {"text": "dataframe = read_excel(", "when": {"result": ["read_excel"]}}, {"text": "rows = read_sheet(", "when": {"result": ["read_sheet"]}}, {"text": "    source={source},"}, {"text": "    sheet={sheet},", "unlessDefault": "sheet"}, {"text": ")"}, {"text": "print(dataframe)", "when": {"result": ["read_excel"]}}, {"text": "print(rows)", "when": {"result": ["read_sheet"]}}], "notes": [{"text": "Read-only: the workbook is not modified."}]}, {"id": "excel-session", "label": "Drive a live Excel session", "requires": "Windows with Microsoft Excel installed", "fields": [{"name": "mode", "label": "Mode", "value": "dispatch", "choices": [{"value": "dispatch", "label": "dispatch"}, {"value": "attach", "label": "attach"}, {"value": "auto", "label": "auto"}]}, {"name": "visible", "label": "Show the window if ezxl starts Excel", "value": true, "when": {"mode": ["dispatch", "auto"]}}, {"name": "path", "label": "Workbook to open", "value": "C:/samples/sample.xlsx", "when": {"mode": ["dispatch", "auto"]}}, {"name": "workbook", "label": "Name of the open workbook", "value": "sample.xlsx", "when": {"mode": ["attach"]}}, {"name": "sheet", "label": "Sheet", "value": "Sheet1"}, {"name": "cell", "label": "Cell to read", "value": "A1"}], "lines": [{"text": "from ezxl import ExcelApp"}, {"text": ""}, {"text": "with ExcelApp(mode={mode}, visible={visible}) as xl:", "when": {"mode": ["dispatch", "auto"]}}, {"text": "with ExcelApp(mode={mode}) as xl:", "when": {"mode": ["attach"]}}, {"text": "    workbook = xl.open({path})", "when": {"mode": ["dispatch", "auto"]}}, {"text": "    workbook = xl.workbook({workbook})", "when": {"mode": ["attach"]}}, {"text": "    print(workbook.sheet({sheet}).cell({cell}).value)"}], "notes": [{"text": "Starts a private Excel and quits it when the block ends. Changes you add are lost unless you call workbook.save().", "when": {"mode": ["dispatch"]}}, {"text": "Uses the Excel already running and leaves it open: ezxl never quits, shows or hides it. Raises ExcelNotAvailableError if Excel is not running.", "when": {"mode": ["attach"]}}, {"text": "Uses the Excel already running and leaves it open, with the workbook. If none is running, starts a private one and quits it when the block ends; changes you add are then lost unless you call workbook.save().", "when": {"mode": ["auto"]}}]}]</script>
-<div class="ezxl-generator__static">
+<div class="ez-generator__static">
 <div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Convert XLSX to CSV</label><label for="__tabbed_1_2">Convert CSV to XLSX</label><label for="__tabbed_1_3">Read a worksheet</label><label for="__tabbed_1_4">Drive a live Excel session</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -1451,7 +1461,8 @@ ones of the ezxl functions.</p>
 </div>
 </div>
 </div>
-<div class="ezxl-generator__result ezxl-window" hidden="hidden">
+<div class="ez-generator__result" hidden="hidden">
+<div class="ez-window">
 <div class="language-python highlight"><span class="filename">example.py</span><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">ezxl</span><span class="w"> </span><span class="kn">import</span> <span class="n">xlsx_to_csv</span>
@@ -1465,6 +1476,7 @@ ones of the ezxl functions.</p>
 </span><span id="__span-4-11"><a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">dest</span><span class="o">=</span><span class="n">dest</span><span class="p">,</span>
 </span><span id="__span-4-12"><a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="p">)</span>
 </span></code></pre></div>
+</div>
 </div>
 </div>
 <h2 id="choosing-a-session-mode">🧭 Choosing a session mode<a class="headerlink" href="#choosing-a-session-mode" title="Anchor link to this section">&para;</a></h2>
