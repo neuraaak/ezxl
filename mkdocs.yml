@@ -26,18 +26,26 @@ theme:
   custom_dir: overrides
   language: en
   palette:
-    - scheme: default
+    - media: "(prefers-color-scheme)"
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
       primary: indigo
       accent: indigo
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
-    - scheme: slate
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
       primary: indigo
       accent: indigo
       toggle:
         icon: material/brightness-4
-        name: Switch to light mode
+        name: Switch to system preference
   features:
     - announce.dismiss
     - navigation.instant
@@ -64,8 +72,8 @@ theme:
     repo: fontawesome/brands/github
     edit: material/pencil
     view: material/eye
-  # logo: assets/logo.png       # Uncomment when docs/assets/logo.png exists
-  # favicon: assets/favicon.ico  # Uncomment when docs/assets/favicon.ico exists
+  logo: assets/logo-min.png
+  favicon: assets/favicon.ico
 
 # ///////////////////////////////////////////////////////////////
 # NAVIGATION
@@ -196,7 +204,8 @@ extra:
       name: PyPI Package
 
 extra_css:
-  - stylesheets/extra.css
+  - stylesheets/ez-base.css
+  - stylesheets/theme.css
 
 # Vendored Tablesort is reinitialised for instant navigation (no CDN).
 extra_javascript:

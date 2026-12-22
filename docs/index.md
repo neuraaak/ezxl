@@ -4,24 +4,32 @@ hide:
   - toc
 ---
 
-<div class="ezxl-hero" markdown>
+<div class="ez-hero" markdown>
 
-![](assets/logo-min.png){ .ezxl-hero__logo }
+![](assets/logo-min.png){ .ez-hero__logo }
 
 # EzXl
 
 Automate the Excel you have open. Convert and format workbooks without it.
-{ .ezxl-hero__tagline }
+{ .ez-hero__tagline }
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
 [Build an example](examples/index.md#build-your-own-example){ .md-button }
+
+<div class="ez-hero__flow" markdown>
+
+1. [`sales.csv`](examples/index.md#build-your-own-example)
+2. [`sales.xlsx`](concepts/index.md#why-closed-file-io-stays-separate)
+3. [Formatted report](examples/index.md#format-a-closed-workbook)
+
+</div>
 
 </div>
 
 --8<-- "includes/workflow-demo.md"
 
 This script runs on any OS, without Excel. The files and output come from a real run.
-{ .ezxl-demo__caption }
+{ .ez-demo__caption }
 
 **EzXl** is a Windows-first Python library for live Excel automation, closed-file conversion, and workbook formatting.
 
@@ -40,6 +48,13 @@ This script runs on any OS, without Excel. The files and output come from a real
 
 === "Live Excel session"
 
+    === "uv"
+
+        ```bash
+        uv add ezxl
+        uv run python .venv/Scripts/pywin32_postinstall.py -install
+        ```
+
     === "pip"
 
         ```bash
@@ -47,13 +62,6 @@ This script runs on any OS, without Excel. The files and output come from a real
         .venv\Scripts\activate
         pip install ezxl
         python .venv/Scripts/pywin32_postinstall.py -install
-        ```
-
-    === "uv"
-
-        ```bash
-        uv add ezxl
-        uv run python .venv/Scripts/pywin32_postinstall.py -install
         ```
 
     ```python { .annotate }
@@ -105,7 +113,7 @@ This script runs on any OS, without Excel. The files and output come from a real
 
     Design rationale behind the package split and backend strategy.
 
-- :material-map: **[Guides](guides/index.md)**
+- :material-map: **[User guides](guides/index.md)**
 
     ---
 
