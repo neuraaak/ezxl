@@ -133,9 +133,10 @@ def test_should_keep_the_file_when_the_destination_exists(
 ) -> None:
     """A copied example must not replace a file the reader already has."""
     before = (samples / dest).read_bytes()
+    example = render(task_id, source=source, dest=dest)
 
     with pytest.raises(FileExistsError):
-        run(render(task_id, source=source, dest=dest))
+        run(example)
 
     assert (samples / dest).read_bytes() == before
 

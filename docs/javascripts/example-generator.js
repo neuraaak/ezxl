@@ -41,18 +41,26 @@ function renderExample(task, answers) {
 }
 
 // Colour the example with the Pygments classes the theme already styles.
+const PYTHON_WORDS = {
+  as: "k", from: "k", if: "k", import: "k", raise: "k", with: "k",
+  False: "kc", None: "kc", True: "kc",
+};
+
+function pythonTokenClass(token, next) {
+  if (token.startsWith('"')) return "s2";
+  return PYTHON_WORDS[token] ?? (next === "(" ? "nf" : "n");
+}
+
 function highlightPython(source) {
-  const token =
-    /("(?:[^"\\]|\\.)*")|\b(from|import|if|raise|with|as)\b|\b(True|False|None)\b|(\w+)(?=\()/g;
-  const classes = ["s2", "k", "kc", "nf"];
   const parts = [];
   let end = 0;
-  for (const match of source.matchAll(token)) {
+  for (const { 0: token, index } of source.matchAll(/"(?:[^"\\]|\\.)*"|\w+/g)) {
+    const gap = source.slice(end, index);
+    end = index + token.length;
     const span = document.createElement("span");
-    span.className = classes[match.slice(1).findIndex((group) => group !== undefined)];
-    span.textContent = match[0];
-    parts.push(source.slice(end, match.index), span);
-    end = match.index + match[0].length;
+    span.className = pythonTokenClass(token, source[end]);
+    span.textContent = token;
+    parts.push(gap, span);
   }
   // The theme lays out the children of <code> as one grid row each.
   const block = document.createElement("span");
