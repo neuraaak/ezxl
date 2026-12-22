@@ -384,13 +384,15 @@ def render_generator() -> str:
     data = json.dumps(tasks, ensure_ascii=False).replace("<", "\\u003c")
     return (
         f"{_BANNER}\n"
-        '<div class="ezxl-generator" markdown>\n\n'
+        '<div class="ez-generator" markdown>\n\n'
         f'<script type="application/json">{data}</script>\n\n'
-        '<div class="ezxl-generator__static" markdown>\n\n'
+        '<div class="ez-generator__static" markdown>\n\n'
         f"{'\n'.join(tabs)}\n"
         "</div>\n\n"
-        '<div class="ezxl-generator__result ezxl-window" hidden markdown>\n\n'
+        '<div class="ez-generator__result" hidden markdown>\n\n'
+        '<div class="ez-window" markdown>\n\n'
         f'```python title="example.py"\n{render_example(tasks[0])}```\n\n'
+        "</div>\n\n"
         "</div>\n\n"
         "</div>\n"
     )
@@ -471,27 +473,27 @@ def render_demo() -> str:
     # data-line: line of the script after which a result exists.
     return (
         f"{_BANNER}\n"
-        '<div class="ezxl-demo" markdown>\n'
-        '<div class="ezxl-demo__stage" markdown>\n'
-        '<div class="ezxl-window" markdown>\n\n'
+        '<div class="ez-demo" markdown>\n'
+        '<div class="ez-demo__stage" markdown>\n'
+        '<div class="ez-window" markdown>\n\n'
         f'```python title="{DEMO_SCRIPT.name}"\n--8<-- "{script}"\n```\n\n'
         "</div>\n"
-        '<div class="ezxl-demo__results">\n'
-        f'<figure class="ezxl-window" data-line="{_last_line("write_text")}">\n'
+        '<div class="ez-demo__column">\n'
+        f'<figure class="ez-window" data-line="{_last_line("write_text")}">\n'
         f"<figcaption>{result['source'].name}</figcaption>\n"
         f"{_render_lines(source)}\n"
         "</figure>\n"
-        '<figure class="ezxl-window ezxl-window--sheet" '
+        '<figure class="ez-window ez-window--sheet" '
         f'data-line="{_last_line("csv_to_xlsx")}" '
         f'data-format-line="{_last_line(".save()")}">\n'
         f"<figcaption>{result['report'].name}</figcaption>\n"
-        '<table class="ezxl-sheet">\n'
+        '<table class="ez-sheet">\n'
         f"<thead><tr><td></td>{head}</tr></thead>\n"
         f"<tbody>\n{body}\n</tbody>\n"
         "</table>\n"
-        f'<div class="ezxl-sheet__tab">{escape(title)}</div>\n'
+        f'<div class="ez-sheet__tab">{escape(title)}</div>\n'
         "</figure>\n"
-        f'<figure class="ezxl-window" data-line="{_last_line("print")}">\n'
+        f'<figure class="ez-window" data-line="{_last_line("print")}">\n'
         "<figcaption>Output</figcaption>\n"
         f"{_render_lines(output.getvalue())}\n"
         "</figure>\n"

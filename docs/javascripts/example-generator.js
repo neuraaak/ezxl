@@ -95,7 +95,7 @@ function createChoices({ name, label, value, choices }) {
   const legend = document.createElement("legend");
   legend.textContent = label;
   const list = document.createElement("div");
-  list.className = "ezxl-choices";
+  list.className = "ez-choices";
   for (const choice of choices) {
     const option = document.createElement("label");
     const radio = document.createElement("input");
@@ -125,11 +125,11 @@ function createField(field) {
   const input = document.createElement("input");
   input.name = field.name;
   if (typeof field.value === "boolean") {
-    label.className = "ezxl-switch";
+    label.className = "ez-switch";
     input.type = "checkbox";
     input.checked = field.value;
   } else {
-    label.className = "ezxl-text";
+    label.className = "ez-text";
     input.type = "text";
     input.value = field.value ?? "";
     input.placeholder = field.hint ?? field.value;
@@ -145,7 +145,7 @@ function mountExampleGenerator(generator) {
   if (generator.querySelector("form")) return;
 
   const tasks = JSON.parse(generator.querySelector("script").textContent);
-  const result = generator.querySelector(".ezxl-generator__result");
+  const result = generator.querySelector(".ez-generator__result");
   const code = result.querySelector("pre > code");
 
   const form = document.createElement("form");
@@ -159,14 +159,14 @@ function mountExampleGenerator(generator) {
       detail: requires,
     })),
   });
-  picker.className = "ezxl-generator__tasks";
+  picker.className = "ez-generator__cases";
   const options = document.createElement("div");
-  options.className = "ezxl-generator__options";
+  options.className = "ez-generator__options";
   const notes = document.createElement("p");
-  notes.className = "ezxl-generator__notes";
+  notes.className = "ez-generator__notes";
   notes.setAttribute("role", "status");
   form.append(picker, options);
-  result.after(notes);
+  result.append(notes);
 
   let task;
   let fields;
@@ -188,6 +188,7 @@ function mountExampleGenerator(generator) {
       .join(" ");
     // Announced by screen readers, so only touched when it changes.
     if (notes.textContent !== text) notes.textContent = text;
+    notes.hidden = !text;
   }
 
   function selectTask(write) {
@@ -204,11 +205,11 @@ function mountExampleGenerator(generator) {
   form.addEventListener("submit", (event) => event.preventDefault());
 
   selectTask(writeExample);
-  generator.querySelector(".ezxl-generator__static").hidden = true;
+  generator.querySelector(".ez-generator__static").hidden = true;
   generator.prepend(form);
   result.hidden = false;
 }
 
 document$.subscribe(() => {
-  document.querySelectorAll(".ezxl-generator").forEach(mountExampleGenerator);
+  document.querySelectorAll(".ez-generator").forEach(mountExampleGenerator);
 });

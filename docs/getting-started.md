@@ -22,6 +22,12 @@ You should see `64 bit` on a standard Microsoft 365 installation. If the bitness
 
 === "PyPI"
 
+    === "uv"
+
+        ```bash
+        uv add ezxl
+        ```
+
     === "pip"
 
         ```bash
@@ -30,13 +36,15 @@ You should see `64 bit` on a standard Microsoft 365 installation. If the bitness
         pip install ezxl
         ```
 
+=== "From source"
+
     === "uv"
 
         ```bash
-        uv add ezxl
+        git clone https://github.com/neuraaak/ezxl.git
+        cd ezxl
+        uv sync --group dev
         ```
-
-=== "From source"
 
     === "pip"
 
@@ -45,14 +53,6 @@ You should see `64 bit` on a standard Microsoft 365 installation. If the bitness
         cd ezxl
         python -m venv .venv
         .venv\Scripts\activate
-        uv sync --group dev
-        ```
-
-    === "uv"
-
-        ```bash
-        git clone https://github.com/neuraaak/ezxl.git
-        cd ezxl
         uv sync --group dev
         ```
 

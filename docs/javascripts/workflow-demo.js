@@ -4,20 +4,27 @@
 // yet are painted transparent with the CSS Custom Highlight API, so the DOM,
 // the copy button and assistive technologies always see the complete script.
 // Everything on screen is a function of the elapsed time, which is what lets
-// the reader scrub. Browsers without that API, and visitors who prefer reduced
+// the reader scrub, jump to a step or move by result with the arrow keys.
+// Browsers without that API, and visitors who prefer reduced
 // motion, get the static version.
 
 const DEMO_MS_PER_CHAR = 11;
 const DEMO_PAUSE_AFTER_RESULT = 1100;
+// Longest step between two frames: a tab left in the background must resume
+// where it was, not jump to the end.
+const DEMO_MAX_FRAME = 100;
 
 // Split the script at the lines that produce a result.
 function demoSchedule(demo, lines) {
   const events = [];
   for (const result of demo.querySelectorAll("[data-line]")) {
     const { line, formatLine } = result.dataset;
-    events.push({ line: Number(line), result, before: "ezxl-window--pending" });
+    const label = result.querySelector("figcaption").textContent;
+    events.push({ line: Number(line), result, label, before: "ez-window--pending" });
     if (formatLine) {
-      events.push({ line: Number(formatLine), result, before: "ezxl-window--raw" });
+      events.push({
+        line: Number(formatLine), result, label: "Formatting", before: "ez-window--raw",
+      });
     }
   }
   events.sort((a, b) => a.line - b.line);
@@ -39,6 +46,31 @@ function demoSchedule(demo, lines) {
   return events;
 }
 
+function createDemoControls(duration, steps) {
+  const controls = document.createElement("div");
+  controls.className = "ez-demo__controls";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "md-button";
+  const progress = document.createElement("input");
+  progress.type = "range";
+  progress.max = duration;
+  progress.setAttribute("aria-label", "Demo progress");
+  const chapters = document.createElement("div");
+  chapters.className = "ez-demo__chapters";
+  const chapterButtons = steps.map(({ label, start, end }) => {
+    const chapter = document.createElement("button");
+    chapter.type = "button";
+    chapter.textContent = label;
+    // Space the chapters like the steps on the slider above them.
+    chapter.style.flexGrow = end - start;
+    return chapter;
+  });
+  chapters.append(...chapterButtons);
+  controls.append(button, progress, chapters);
+  return { controls, button, progress, chapterButtons };
+}
+
 function mountWorkflowDemo(demo, pending, signal) {
   const code = demo.querySelector("pre > code");
   const schedule = demoSchedule(demo, [...code.children]);
@@ -54,16 +86,8 @@ function mountWorkflowDemo(demo, pending, signal) {
   const untyped = new Range();
   untyped.selectNodeContents(code);
 
-  const controls = document.createElement("div");
-  controls.className = "ezxl-demo__controls";
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "md-button";
-  const progress = document.createElement("input");
-  progress.type = "range";
-  progress.max = duration;
-  progress.setAttribute("aria-label", "Demo progress");
-  controls.append(button, progress);
+  const { controls, button, progress, chapterButtons } =
+    createDemoControls(duration, schedule);
   demo.append(controls);
 
   let elapsed = duration;
@@ -89,12 +113,20 @@ function mountWorkflowDemo(demo, pending, signal) {
       const running = event === current && elapsed >= event.at;
       event.lines.forEach((line) =>
         line.classList.toggle(
-          "ezxl-demo__line--running",
+          "ez-demo__line--running",
           running && line.textContent.trim() !== "",
         ),
       );
     }
+    const step = current ? schedule.indexOf(current) : schedule.length - 1;
+    chapterButtons.forEach((chapter, index) =>
+      chapter.toggleAttribute("aria-current", index === step),
+    );
     progress.value = elapsed;
+    progress.setAttribute(
+      "aria-valuetext",
+      `Step ${step + 1} of ${schedule.length}: ${schedule[step].label}`,
+    );
     const label = elapsed >= duration ? "Replay" : "Play";
     button.textContent = frame ? "Pause" : label;
   }
@@ -107,13 +139,15 @@ function mountWorkflowDemo(demo, pending, signal) {
 
   function tick(now) {
     // Frame timestamps can predate play(), so time runs from the first frame.
-    elapsed = Math.min(elapsed + now - (previous ?? now), duration);
+    const delta = Math.min(now - (previous ?? now), DEMO_MAX_FRAME);
+    elapsed = Math.min(elapsed + delta, duration);
     previous = now;
     frame = elapsed < duration ? requestAnimationFrame(tick) : 0;
     render();
   }
 
   function play() {
+    cancelAnimationFrame(frame);
     if (elapsed >= duration) elapsed = 0;
     previous = null;
     frame = requestAnimationFrame(tick);
@@ -125,12 +159,28 @@ function mountWorkflowDemo(demo, pending, signal) {
     elapsed = Number(progress.value);
     pause();
   }, { signal });
+  // An arrow key moves by one result: a millisecond would not be noticeable.
+  progress.addEventListener("keydown", (event) => {
+    const forward = ["ArrowRight", "ArrowUp"].includes(event.key);
+    if (!forward && !["ArrowLeft", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    elapsed = forward
+      ? schedule.find(({ at }) => at > elapsed)?.at ?? duration
+      : schedule.findLast(({ at }) => at < elapsed)?.at ?? 0;
+    pause();
+  }, { signal });
+  chapterButtons.forEach((chapter, index) =>
+    chapter.addEventListener("click", () => {
+      elapsed = schedule[index].start;
+      play();
+    }, { signal }),
+  );
 
   // Start once, when the reader reaches the demo.
   const observer = new IntersectionObserver((entries) => {
     if (entries.some((entry) => entry.isIntersecting)) {
       observer.disconnect();
-      if (!frame) play();
+      if (!frame && elapsed >= duration) play();
     }
   }, { threshold: 0.2 });
   observer.observe(demo);
@@ -151,12 +201,12 @@ let demoLifetime = new AbortController();
 function mountWorkflowDemos() {
   demoLifetime.abort();
   demoLifetime = new AbortController();
-  const demos = document.querySelectorAll(".ezxl-demo");
+  const demos = document.querySelectorAll(".ez-demo");
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   if (!demos.length || still.matches || !("highlights" in CSS)) return;
 
   const pending = new Highlight();
-  CSS.highlights.set("ezxl-demo-pending", pending);
+  CSS.highlights.set("ez-demo-pending", pending);
   const { signal } = demoLifetime;
   demos.forEach((demo) => mountWorkflowDemo(demo, pending, signal));
   still.addEventListener("change", () => demoLifetime.abort(), { signal });
