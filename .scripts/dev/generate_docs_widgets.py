@@ -256,7 +256,7 @@ def build_tasks() -> list[dict[str, Any]]:
                 },
                 {
                     "name": "visible",
-                    "label": "Show the window of an instance started by ezxl",
+                    "label": "Show the window if ezxl starts Excel",
                     "value": app["visible"]["default"],
                     "when": {"mode": starts_excel},
                 },
@@ -389,8 +389,8 @@ def render_generator() -> str:
         '<div class="ezxl-generator__static" markdown>\n\n'
         f"{'\n'.join(tabs)}\n"
         "</div>\n\n"
-        '<div class="ezxl-generator__result" hidden markdown>\n\n'
-        f"```python\n{render_example(tasks[0])}```\n\n"
+        '<div class="ezxl-generator__result ezxl-window" hidden markdown>\n\n'
+        f'```python title="example.py"\n{render_example(tasks[0])}```\n\n'
         "</div>\n\n"
         "</div>\n"
     )
@@ -416,6 +416,26 @@ def _render_cell(cell: Any) -> str:
     return f"<td{style}>{escape(text)}</td>"
 
 
+def _last_line(call: str) -> int:
+    """Return the line on which the demo statement making a call ends."""
+    source = DEMO_SCRIPT.read_text(encoding="utf-8")
+    return next(
+        statement.end_lineno
+        for statement in ast.parse(source).body
+        if not isinstance(statement, ast.ImportFrom)
+        and call in (ast.get_source_segment(source, statement) or "")
+    )
+
+
+def _render_lines(text: str) -> str:
+    """Render a text file, one element per line so that they can appear in turn."""
+    lines = "".join(
+        f'<span style="--i:{number}">{escape(line)}\n</span>'
+        for number, line in enumerate(text.splitlines())
+    )
+    return f"<pre>{lines}</pre>"
+
+
 def render_demo() -> str:
     """Run the demo script and render the files and output it produced."""
     output = io.StringIO()
@@ -429,39 +449,54 @@ def render_demo() -> str:
         source = result["source"].read_text(encoding="utf-8")
         workbook = openpyxl.load_workbook(result["report"])
         sheet = workbook.active
-        columns = [column[0].column_letter for column in sheet.iter_cols()]
+        columns = {
+            column[0].column_letter: sheet.column_dimensions[
+                column[0].column_letter
+            ].width
+            for column in sheet.iter_cols()
+        }
         rows = [[_render_cell(cell) for cell in row] for row in sheet.iter_rows()]
         title = sheet.title
         workbook.close()
 
-    head = "".join(f'<th scope="col">{letter}</th>' for letter in columns)
+    head = "".join(
+        f'<th scope="col" style="--chars:{width:g}">{letter}</th>'
+        for letter, width in columns.items()
+    )
     body = "\n".join(
-        f'<tr><th scope="row">{number}</th>{"".join(cells)}</tr>'
+        f'<tr style="--i:{number}"><th scope="row">{number}</th>{"".join(cells)}</tr>'
         for number, cells in enumerate(rows, start=1)
     )
     script = DEMO_SCRIPT.relative_to(ROOT).as_posix()
+    # data-line: line of the script after which a result exists.
     return (
         f"{_BANNER}\n"
-        '<div class="ezxl-demo" markdown>\n\n'
+        '<div class="ezxl-demo" markdown>\n'
+        '<div class="ezxl-demo__stage" markdown>\n'
+        '<div class="ezxl-window" markdown>\n\n'
         f'```python title="{DEMO_SCRIPT.name}"\n--8<-- "{script}"\n```\n\n'
-        '<div class="ezxl-demo__files">\n'
-        '<figure class="ezxl-demo__step">\n'
-        f"<figcaption>Before: {result['source'].name}</figcaption>\n"
-        f"<pre>{escape(source)}</pre>\n"
+        "</div>\n"
+        '<div class="ezxl-demo__results">\n'
+        f'<figure class="ezxl-window" data-line="{_last_line("write_text")}">\n'
+        f"<figcaption>{result['source'].name}</figcaption>\n"
+        f"{_render_lines(source)}\n"
         "</figure>\n"
-        '<figure class="ezxl-demo__step">\n'
-        f"<figcaption>After: {result['report'].name}, sheet {escape(title)}"
-        "</figcaption>\n"
-        '<table class="ezxl-demo__sheet">\n'
+        '<figure class="ezxl-window ezxl-window--sheet" '
+        f'data-line="{_last_line("csv_to_xlsx")}" '
+        f'data-format-line="{_last_line(".save()")}">\n'
+        f"<figcaption>{result['report'].name}</figcaption>\n"
+        '<table class="ezxl-sheet">\n'
         f"<thead><tr><td></td>{head}</tr></thead>\n"
         f"<tbody>\n{body}\n</tbody>\n"
         "</table>\n"
+        f'<div class="ezxl-sheet__tab">{escape(title)}</div>\n'
+        "</figure>\n"
+        f'<figure class="ezxl-window" data-line="{_last_line("print")}">\n'
+        "<figcaption>Output</figcaption>\n"
+        f"{_render_lines(output.getvalue())}\n"
         "</figure>\n"
         "</div>\n"
-        '<figure class="ezxl-demo__step">\n'
-        "<figcaption>Printed output</figcaption>\n"
-        f"<pre>{escape(output.getvalue())}</pre>\n"
-        "</figure>\n\n"
+        "</div>\n"
         "</div>\n"
     )
 

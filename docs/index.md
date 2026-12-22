@@ -1,4 +1,29 @@
+---
+hide:
+  - navigation
+  - toc
+---
+
+<div class="ezxl-hero" markdown>
+
+![](assets/logo-min.png){ .ezxl-hero__logo }
+
 # EzXl
+
+Automate the Excel you have open. Convert and format workbooks without it.
+{ .ezxl-hero__tagline }
+
+[Get started](getting-started.md){ .md-button .md-button--primary }
+[Build an example](examples/index.md#build-your-own-example){ .md-button }
+
+</div>
+
+--8<-- "includes/workflow-demo.md"
+
+This script runs on any OS, without Excel. The files and output come from a real run.
+{ .ezxl-demo__caption }
+
+**EzXl** is a Windows-first Python library for live Excel automation, closed-file conversion, and workbook formatting.
 
 [![PyPI version](https://img.shields.io/pypi/v/ezxl?style=flat&logo=pypi&logoColor=white&cacheSeconds=900)](https://pypi.org/project/ezxl/)
 [![Python versions](https://img.shields.io/badge/python-3.13%20%7C%203.14%20%7C%203.15-blue?style=flat&logo=python&logoColor=white&cacheSeconds=900)](https://pypi.org/project/ezxl/)
@@ -10,10 +35,6 @@
 [![linter](https://img.shields.io/badge/linter-ruff-D7FF64?style=flat&logo=ruff&logoColor=white&cacheSeconds=900)](https://github.com/astral-sh/ruff)
 [![type checker](https://img.shields.io/badge/type%20checker-ty-261230?style=flat&logo=astral&logoColor=white&cacheSeconds=900)](https://github.com/astral-sh/ty)
 [![tests](https://img.shields.io/badge/tests-pytest-0A9EDC?style=flat&logo=pytest&logoColor=white&cacheSeconds=900)](https://github.com/pytest-dev/pytest)
-
-![EzXl Logo](https://raw.githubusercontent.com/neuraaak/ezxl/refs/heads/main/docs/assets/logo-min.png)
-
-**EzXl** is a Windows-first Python library for live Excel automation, closed-file conversion, and workbook formatting.
 
 ## 🚀 Quick start
 
@@ -58,15 +79,6 @@
 
 !!! tip "🚀 Fast path"
     Use the closed-file functions when you do not need a running Excel process.
-
-## 🎬 See it work
-
-This script turns a CSV file into a formatted workbook, then reads it back. It
-runs on any OS, without Excel. The files and output below come from a real run.
-
---8<-- "includes/workflow-demo.md"
-
-[Build your own example](examples/index.md#build-your-own-example){ .md-button }
 
 ## ✨ Key features
 

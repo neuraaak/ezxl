@@ -6,10 +6,13 @@ from ezxl import ExcelFormatter, csv_to_xlsx, read_sheet
 folder = Path(mkdtemp(prefix="ezxl-demo-"))
 source = folder / "sales.csv"
 report = folder / "sales.xlsx"
-source.write_text(
-    "region,units,revenue\nNorth,120,18400\nSouth,95,14250\nWest,143,22100\n",
-    encoding="utf-8",
-)
+
+source.write_text("""\
+region,units,revenue
+North,120,18400
+South,95,14250
+West,143,22100
+""")
 
 csv_to_xlsx(source, report, sheet_name="Q1")
 
