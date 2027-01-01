@@ -271,4 +271,5 @@ user_settings/
 .senior-review/
 
 # Generated coverage embedded in the Zensical site
+/docs/assets/branding/
 docs/coverage/report/
