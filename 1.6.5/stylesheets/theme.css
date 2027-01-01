@@ -1,0 +1,141 @@
+/* EzXl theme: what differs from the other ez* sites (see ez-base.css). */
+
+:root {
+  --ez-primary: #1d6f42;
+  --ez-secondary: #23915a;
+  --ez-button: linear-gradient(100deg, #1d6f42, #1c7c4c);
+  --ez-terminal-accent: #6fdca6;
+  --ez-excel: #1d6f42;
+}
+
+[data-md-color-scheme="slate"] {
+  --ez-primary: #2fae6b;
+  --ez-secondary: #6fdca6;
+}
+
+/* ---- Hero background ---- */
+
+/* A spreadsheet grid fading out around the title. */
+.ez-hero::before {
+  background-image:
+    linear-gradient(var(--ez-line) 0.05rem, transparent 0),
+    linear-gradient(90deg, var(--ez-line) 0.05rem, transparent 0);
+  background-position: center;
+  background-size: 4rem 1.4rem;
+  content: "";
+  inset: 0;
+  mask-image: radial-gradient(22rem 11rem at 50% 45%, #0004 55%, #000),
+    linear-gradient(#000 45%, transparent);
+  mask-composite: intersect;
+  position: absolute;
+  z-index: -1;
+}
+
+/* ---- Demo ---- */
+
+@container (min-width: 45rem) {
+  .ez-demo__stage {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+}
+
+.ez-demo__controls {
+  margin-top: 0.8rem;
+}
+
+.md-typeset figure.ez-window pre {
+  color: var(--md-code-fg-color);
+  font-size: 0.62rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  padding: 0.6rem 0.8rem;
+}
+
+figure.ez-window pre > span {
+  display: block;
+}
+
+.md-typeset .ez-demo .ez-window.ez-window--sheet figcaption {
+  background-color: var(--ez-excel);
+  border: 0;
+  color: #fff;
+}
+
+.md-typeset .ez-sheet {
+  border-collapse: collapse;
+  display: block;
+  font-size: 0.62rem;
+  overflow-x: auto;
+}
+
+.ez-sheet :is(th, td) {
+  border: solid var(--ez-line);
+  border-width: 0 0.05rem 0.05rem 0;
+  padding: 0.35em 0.7em;
+}
+
+.ez-sheet :is(th, thead td) {
+  background-color: var(--md-code-bg-color);
+  color: var(--md-default-fg-color--light);
+  font-weight: 400;
+  min-width: 1.6rem;
+  text-align: center;
+}
+
+/* Column widths come from the workbook, in characters. */
+.ez-sheet th[scope="col"] {
+  min-width: calc(var(--chars) * 0.9ch);
+}
+
+.ez-sheet__tab {
+  border-bottom: 0.1rem solid var(--ez-excel);
+  display: inline-block;
+  font-size: 0.62rem;
+  font-weight: 600;
+  margin-left: 1.6rem;
+  padding: 0.3rem 0.8rem;
+}
+
+::highlight(ez-demo-pending) {
+  color: transparent;
+}
+
+.ez-demo code > span {
+  transition: background-color 0.4s;
+}
+
+.ez-demo code > .ez-demo__line--running {
+  background-color: color-mix(in srgb, var(--ez-excel) 18%, transparent);
+}
+
+.ez-demo figure {
+  transition: transform 0.5s var(--ez-ease), border-color 0.4s, box-shadow 0.5s;
+}
+
+.ez-demo figure :is(pre > span, tbody tr) {
+  transition: opacity 0.4s calc(var(--i) * 90ms),
+    transform 0.5s var(--ez-ease) calc(var(--i) * 90ms);
+}
+
+.ez-demo .ez-sheet :is(td, th) {
+  transition: background-color 0.5s, color 0.5s, min-width 0.5s var(--ez-ease);
+}
+
+.ez-window--pending :is(pre > span, tbody tr) {
+  opacity: 0;
+  transform: translateX(-0.6rem);
+  transition-delay: 0s;
+}
+
+/* The workbook as csv_to_xlsx leaves it, before the formatter saves. The cell
+   styles read from the workbook are inline, hence the !important. */
+.ez-window--raw .ez-sheet tbody tr:first-child td {
+  background-color: transparent !important;
+  color: inherit !important;
+  font-weight: 400 !important;
+  text-align: left !important;
+}
+
+.ez-window--raw .ez-sheet th[scope="col"] {
+  --chars: 13 !important;
+}
