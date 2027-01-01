@@ -10,7 +10,7 @@
 [![linter](https://img.shields.io/badge/linter-ruff-orange?style=flat&logo=ruff&logoColor=white&cacheSeconds=900)](https://github.com/astral-sh/ruff)
 [![type checker](https://img.shields.io/badge/type%20checker-ty-orange?style=flat&logo=astral&logoColor=white&cacheSeconds=900)](https://github.com/astral-sh/ty)
 
-![Logo](docs/assets/logo-min.png)
+<img src="docs/assets/logo.svg" alt="EzXl logo" width="128">
 
 **EzXl** is a lightweight Python library for Excel automation via **COM (win32com)** on Windows — open workbooks, manipulate sheets, interact with the ribbon, and convert between formats, all from a clean Python API.
 
