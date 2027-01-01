@@ -498,7 +498,7 @@ wheels = [
 
 [[package]]
 name = "ezxl"
-version = "1.6.4"
+version = "1.6.5"
 source = { editable = "." }
 dependencies = [
     { name = "ezplog" },
@@ -578,7 +578,7 @@ dev = [
     { name = "pip-audit", specifier = ">=2.10,<3" },
     { name = "poethepoet", specifier = ">=0.49,<0.50" },
     { name = "pre-commit", specifier = ">=4.5,<5" },
-    { name = "pymdown-extensions", specifier = ">=13.0,<14" },
+    { name = "pymdown-extensions", specifier = ">=13.0,<15" },
     { name = "pyright", specifier = ">=1.1.408,<2" },
     { name = "pytest", specifier = ">=9.1,<10" },
     { name = "pytest-cov", specifier = ">=7.0,<8" },
@@ -594,7 +594,7 @@ docs = [
     { name = "grimp", specifier = ">=3.20,<4" },
     { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0,<2" },
     { name = "poethepoet", specifier = ">=0.49,<0.50" },
-    { name = "pymdown-extensions", specifier = ">=13.0,<14" },
+    { name = "pymdown-extensions", specifier = ">=13.0,<15" },
     { name = "zensical", specifier = ">=0.1.6,<0.2" },
 ]
 test = [
